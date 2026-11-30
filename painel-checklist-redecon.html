@@ -3153,7 +3153,7 @@ function atualizarMensagensEnvio(modo){
       }
     }
     /* 5) Junto ao Termo de Opção -- imóvel com Aquisição: quem assina sai do processo */
-    if(utz.includes('aquisicao')) msgs.push({ titulo: '📝 Junto ao Termo de Opção', texto: msgTermoOpcao() });
+    if(utz.includes('aquisicao') || transf) msgs.push({ titulo: '📝 Junto ao Termo de Opção', texto: msgTermoOpcao() });   /* transferência com bem entregue também tem Termo de Opção (Fhellype 30/11/2026) */
   } else if(modo==='veiculo'){
     const vId = document.getElementById('v_id').value.trim();
     msgs.push({
