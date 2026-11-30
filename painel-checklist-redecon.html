@@ -1692,7 +1692,7 @@ function gerar(){
     slideCond = slideCards('Documentos do condomínio'+(condNome?' — '+condNome:''), subCond, cardsCond);
   }
   if(utz.includes('aquisicao')) cardsImovel.push({t:'Termo de opção', d:'Será emitido pela Redecon (após o recebimento de todos os documentos) e encaminhado para assinatura das partes.'});
-  if(transf) cardsImovel.push({t:'Termo de opção', d:'Será emitido pela Redecon, se exigido pela administradora, e encaminhado para assinatura das partes.'});
+  if(transf) cardsImovel.push({t:'Termo de opção', d:'Será emitido pela Redecon (após o recebimento de todos os documentos) e encaminhado para assinatura das partes.'});   /* transferência com bem entregue é compra e venda: tem Termo de Opção (Fhellype 30/11/2026) */
 
   /* docs específicos por utilização — bloco consorciado */
   if(obraTipo){
@@ -1735,10 +1735,9 @@ function gerar(){
 
   /* custas do consorciado */
   const custas = transf ? [
-    ['Taxa de transferência','1% do valor total da carta de crédito, lançada pela HS Consórcios. É paga pelo novo titular, salvo outro acordo entre as partes. Em alguns casos de parentesco pode haver isenção, conforme análise da administradora.'],
-    ['Vistoria do imóvel','R$ 1.100,00 para imóveis de até 1.000 m², paga por boleto (o crédito já foi utilizado pelo titular atual). Na vistoria serão avaliados o valor de mercado e a regularidade do imóvel.'],
-    ['ITBI','Taxa da Prefeitura Municipal sobre a transmissão do imóvel. Custa do novo titular.'],
-    ['Registro de Imóveis','Averbação do contrato (Emolumentos e FUNREJUS — quando for o caso).'],
+    ['Taxa de transferência','1% do valor total da carta de crédito, lançada pela HS. Paga pelo novo titular, salvo outro acordo entre as partes.'],
+    ['Vistoria do imóvel','R$ 1.100,00 para imóveis de até 1.000 m², paga por boleto (o crédito já foi utilizado). Avalia o valor de mercado e a regularidade do imóvel.'],
+    ['ITBI e Registro de Imóveis','ITBI da Prefeitura sobre a transmissão do imóvel (custa do novo titular) e averbação do contrato no Registro de Imóveis (Emolumentos e FUNREJUS, quando for o caso).'],
     ['Instrumento particular com força de escritura pública','Confeccionado pela HS. A forma de cobrança será informada pela administradora.'],
     ['Certificado digital ICP-Brasil de Pessoa Física (caso não tenha)','Obrigatório para todas as partes que assinarão o contrato.'],
     ['Seguro do imóvel','Após a emissão do laudo de engenharia, será avaliada a necessidade da contratação. Caso o laudo indique a obrigatoriedade, a exigência será incluída no contrato.'],
