@@ -629,6 +629,7 @@
           <span class="chip" data-v="quit_propria">Quitação (própria titularidade)</span>
           <span class="chip" data-v="quit_terceiro">Quitação de financiamento de terceiro</span>
           <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
         </div>
         <div class="hint" id="hint_utz"></div>
       </div>
@@ -652,7 +653,7 @@
   </div>
 
   <div class="sec" id="sec_cons">
-    <h2><span class="dot"></span>Consorciado</h2>
+    <h2><span class="dot"></span><span id="sec_cons_tit">Consorciado</span></h2>
     <div class="body">
       <div class="field">
         <label>Tipo de pessoa</label>
@@ -664,6 +665,7 @@
 
       <div id="c_pf_bloco">
         <div class="field"><label>Nome do consorciado</label><input type="text" id="c_nome" placeholder="Nome completo ou primeiro nome"></div>
+        <label class="switch" id="c_crnm_wrap" style="margin-bottom:10px"><input type="checkbox" id="c_crnm" onchange="onFormChange()"> Estrangeiro residente: identidade pela CRNM (no lugar da CNH)</label>
         <div class="field">
           <label>Estado civil</label>
           <select id="c_ec">
@@ -709,6 +711,7 @@
 
         <div id="conj_bloco" class="hide">
           <div class="field"><label>Nome do cônjuge / companheiro(a)</label><input type="text" id="cj_nome" placeholder="Nome"></div>
+          <label class="switch" id="cj_crnm_wrap" style="margin-bottom:8px"><input type="checkbox" id="cj_crnm"> Cônjuge estrangeiro residente: identidade pela CRNM</label>
           <label class="switch"><input type="checkbox" id="cj_renda_on"> Cônjuge compõe renda</label>
           <div class="field hide" id="cj_rendas_wrap">
             <label>Fontes de renda do cônjuge</label>
@@ -777,7 +780,7 @@
   </div>
 
   <div class="sec" id="sec_vend">
-    <h2><span class="dot"></span>Vendedores</h2>
+    <h2><span class="dot"></span><span id="sec_vend_tit">Vendedores</span></h2>
     <div class="body">
       <div id="vends"></div>
       <button class="addline" onclick="addVend()">+ Adicionar vendedor</button>
@@ -882,6 +885,11 @@ function chipsInit(id, single){
     const c = e.target.closest('.chip'); if(!c) return;
     if(single){ box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on'); }
     else c.classList.toggle('on');
+    /* Transferência com bem entregue não combina com as outras utilizações */
+    if(id==='p_utz' && c.classList.contains('on')){
+      const exclusivo = c.dataset.v==='transf_bem';
+      box.querySelectorAll('.chip').forEach(x=>{ if(x!==c && (exclusivo || x.dataset.v==='transf_bem')) x.classList.remove('on'); });
+    }
     onFormChange();
   });
 }
@@ -889,13 +897,24 @@ function chipVals(id){ return [...document.querySelectorAll('#'+id+' .chip.on')]
 chipsInit('p_utz'); chipsInit('c_tipo', true); chipsInit('c_rendas'); chipsInit('cj_rendas'); chipsInit('i_tipo', true); chipsInit('modo', true); chipsInit('v_cond', true); chipsInit('v_utz', true); chipsInit('emissao', true); chipsInit('a_rendas'); chipsInit('a_cjrendas'); chipsInit('a_tipo', true);
 
 const ECs = {solteiro:'Solteiro(a)',solteiro_ue:'Solteiro(a) c/ união estável',casado:'Casado(a)',divorciado:'Divorciado(a)',viuvo:'Viúvo(a)'};
-const UTZ_LABEL = {aquisicao:'Aquisição de Imóvel',construcao:'Construção',ampliacao:'Ampliação',reforma:'Reforma',quit_propria:'Quitação de Financiamento',quit_terceiro:'Quitação de Financiamento de Terceiro',reembolso:'Reembolso de Aquisição'};
+const UTZ_LABEL = {aquisicao:'Aquisição de Imóvel',construcao:'Construção',ampliacao:'Ampliação',reforma:'Reforma',quit_propria:'Quitação de Financiamento',quit_terceiro:'Quitação de Financiamento de Terceiro',reembolso:'Reembolso de Aquisição',transf_bem:'Transferência com Bem Entregue'};
 
+/* Transferência com bem entregue é exclusiva: vale também para importação e processo salvo, não só para o clique */
+function utzExclusivo(){
+  const on = [...document.querySelectorAll('#p_utz .chip.on')];
+  if(on.some(c=>c.dataset.v==='transf_bem')) on.forEach(c=>{ if(c.dataset.v!=='transf_bem') c.classList.remove('on'); });
+}
 function onFormChange(){
+  utzExclusivo();
   const modo = chipVals('modo')[0]||'imovel';
   const avulso = (chipVals('emissao')[0]||'completo')==='avulso';
   const utz = chipVals('p_utz');
-  const temVend = !avulso && modo==='imovel' && (utz.includes('aquisicao') || utz.includes('quit_terceiro'));
+  const transf = utz.includes('transf_bem');
+  const temVend = !avulso && modo==='imovel' && (utz.includes('aquisicao') || utz.includes('quit_terceiro') || transf);
+  document.getElementById('sec_cons_tit').textContent = (modo==='imovel' && transf) ? 'Novo titular (novo consorciado)' : 'Consorciado';
+  document.getElementById('sec_vend_tit').textContent = transf ? 'Atual titular (cedente)' : 'Vendedores';
+  document.getElementById('c_crnm_wrap').classList.toggle('hide', modo!=='imovel');
+  document.getElementById('cj_crnm_wrap').classList.toggle('hide', modo!=='imovel');
   document.getElementById('sec_avulso').classList.toggle('hide', !avulso);
   document.getElementById('sec_processo').classList.toggle('hide', avulso);
   document.getElementById('fin_bem_wrap').classList.toggle('hide', avulso);
@@ -917,9 +936,9 @@ function onFormChange(){
     document.getElementById('v_utz_hint').textContent = h;
   }
   document.getElementById('sec_vend').classList.toggle('hide', !temVend);
-  document.getElementById('i_termo_wrap').classList.toggle('hide', avulso || modo!=='imovel' || !utz.includes('aquisicao'));
+  document.getElementById('i_termo_wrap').classList.toggle('hide', avulso || modo!=='imovel' || !(utz.includes('aquisicao') || transf));
   const btnTermo = document.querySelector('nav.tabs button[data-t=termo]');
-  if(btnTermo && !btnTermo.classList.contains('on')) btnTermo.classList.toggle('hide', avulso || modo!=='imovel' || !utz.includes('aquisicao'));
+  if(btnTermo && !btnTermo.classList.contains('on')) btnTermo.classList.toggle('hide', avulso || modo!=='imovel' || !(utz.includes('aquisicao') || transf));
   const btnDps = document.querySelector('nav.tabs button[data-t=dps]');
   if(btnDps && !btnDps.classList.contains('on')) btnDps.classList.toggle('hide', !dpsDisponivel());
   const btnDcomp = document.querySelector('nav.tabs button[data-t=dcomp]');
@@ -949,7 +968,9 @@ function onFormChange(){
   document.getElementById('a_cjrendas_wrap').classList.toggle('hide', !document.getElementById('a_cjrenda_on').checked);
   document.getElementById('a_cjemp_wrap').classList.toggle('hide', !chipVals('a_cjrendas').includes('empresario'));
   document.getElementById('hint_utz').textContent =
-    utz.includes('quit_terceiro') && !utz.includes('aquisicao')
+    transf
+      ? 'Transferência com bem entregue: o atual titular vira vendedor e o novo titular vira consorciado. Parcelas em dia; termo no GDI (TRANSFERENCIA COTA CONTEMPLADA) enviado sem assinatura a transferencias@hsconsorcio.com.br; taxa de 1% da carta; depois, Portal como aquisição sem pagamento.'
+      : utz.includes('quit_terceiro') && !utz.includes('aquisicao')
       ? '⚠ Quitação de terceiro normalmente acompanha Aquisição (processo com 2 contratos).'
       : (utz.includes('reembolso') ? 'Reembolso: o imóvel precisa ter sido comprado APÓS a contemplação.' : '');
 
@@ -1031,8 +1052,9 @@ function addVend(){
   <div class="field"><label>Tipo</label><select class="f_tipo" onchange="vendTipo(this)"><option value="pf">Pessoa Física</option><option value="pj">Pessoa Jurídica</option></select></div>
   <div class="v_pf">
     <div class="field"><label>Nome do vendedor</label><input type="text" class="f_nome" placeholder="Nome"></div>
+    <label class="switch" style="margin-bottom:8px"><input type="checkbox" class="f_crnm"> Estrangeiro residente: identidade pela CRNM</label>
     <div class="field"><label>Estado civil</label>${ecSelect()}</div>
-    <div class="field f_cjwrap hide"><label>Nome do cônjuge / companheiro(a)</label><input type="text" class="f_cjnome" placeholder="Nome — gera bloco único do casal"></div>
+    <div class="field f_cjwrap hide"><label>Nome do cônjuge / companheiro(a)</label><input type="text" class="f_cjnome" placeholder="Nome — gera bloco único do casal"><label class="switch" style="margin-top:7px"><input type="checkbox" class="f_cjcrnm"> Cônjuge estrangeiro residente: identidade pela CRNM</label></div>
   </div>
   <div class="v_pj hide">
     <div class="field"><label>Razão social</label><input type="text" class="f_nomepj" placeholder="Razão social"></div>
@@ -1082,7 +1104,34 @@ const T = {
   pacto: ['Pacto antenupcial','Certidão atualizada do registro no Livro 3 do Registro de Imóveis onde foi registrado o pacto. Via eletrônica ou desmaterializada.'],
   bancarios: ['Dados bancários','Foto do cartão, print da conta ou talão de cheque constando: nome, banco, agência e número da conta. Se conta conjunta, informar o titular.'],
   bancariosReemb: ['Dados bancários','Foto do cartão, print da conta ou talão de cheque constando: nome, banco, agência e número da conta. A conta deve estar em nome do consorciado — o reembolso é pago a ele.'],
+  crnm: ['CRNM (Carteira de Registro Nacional Migratório)','Dentro da validade. Enviar desmaterializada (autenticada digitalmente em Tabelionato), frente e verso. Se tiver CNH brasileira, pode enviar a CNH digital no lugar.'],
+  dadosNovoTitular: ['Dados do novo titular (termo de transferência)','Informar telefone, e-mail, profissão, renda mensal, cidade de nascimento e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
+  dadosAtualTitular: ['Dados do atual titular (termo de transferência)','Informar telefone, e-mail, profissão e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
 };
+/* Transferência com bem entregue: troca a CNH pela CRNM (estrangeiro residente) e os "Dados pessoais" pelos dados do termo */
+function ajustaDocsTransf(lista, o){
+  return lista.map(d=>{
+    if(o.crnm && d===T.cnh) return T.crnm;
+    if(o.dados && d===T.dados) return o.dados;
+    return d;
+  });
+}
+function slideComoFunciona(papel){
+  const parte = papel==='novo'
+    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O imóvel continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.</p>'
+    : '<p contenteditable="true">Você transfere a cota e o imóvel ao novo titular. Como o crédito já foi utilizado, não há pagamento pela administradora neste processo.</p><p contenteditable="true">Importante: todas as parcelas precisam estar em dia. Com parcela em atraso, a administradora não inicia a transferência.</p>';
+  return `<div class="slide">
+    <h3 class="titulo" contenteditable="true">Como funciona a transferência</h3>
+    <div class="obsbox">
+      <h4>📋 Etapas</h4>
+      <p contenteditable="true">1. Termo de transferência: emitido pela Redecon e enviado pela administradora para a assinatura digital das partes, junto com a taxa de transferência.</p>
+      <p contenteditable="true">2. Análise do cadastro do novo titular pela administradora.</p>
+      <p contenteditable="true">3. Processo de compra e venda do imóvel, com vistoria, contrato e registro no Registro de Imóveis, sem pagamento ao vendedor.</p>
+      ${parte}
+      <p contenteditable="true">Alguns documentos têm validade curta (comprovante de residência, documentos de renda e matrícula). Se vencerem durante a transferência, pediremos somente a versão atualizada deles.</p>
+    </div>
+  </div>`;
+}
 const RENDA = {
   clt: [
     ['CTPS digital','Arquivo obtido no aplicativo Carteira de Trabalho Digital, emitido em até 15 dias.'],
@@ -1498,6 +1547,7 @@ function gerar(){
   AJ = ajColetar();   /* guarda os ajustes feitos direto no checklist antes de montar de novo */
   if((chipVals('emissao')[0]||'completo')==='avulso') return gerarAvulso();
   if((chipVals('modo')[0]||'imovel')==='veiculo') return gerarVeiculo();
+  utzExclusivo();
   const utz = chipVals('p_utz');
   if(!utz.length){ alert('Selecione ao menos um tipo de utilização.'); return; }
   const nomeCapa = document.getElementById('p_nome').value.trim() || '[Nome]';
@@ -1509,7 +1559,8 @@ function gerar(){
   const credTxt = (dataC||valorC) ? `Crédito${dataC?' em '+dataC:''}${valorC?' — '+MoedaBR.rs(valorC):''}` : '';
   const creditoLinha = [gcTxt, credTxt].filter(Boolean).join(' · ');
   const tituloUtz = utz.map(u=>UTZ_LABEL[u]).join(' + ');
-  const temVend = utz.includes('aquisicao') || utz.includes('quit_terceiro');
+  const transf = utz.includes('transf_bem');
+  const temVend = utz.includes('aquisicao') || utz.includes('quit_terceiro') || transf;
   const obraTipo = utz.includes('construcao')?'construcao':(utz.includes('ampliacao')?'ampliacao':(utz.includes('reforma')?'reforma':null));
   const consorciadoRecebe = utz.some(u=>['reembolso','construcao','reforma','ampliacao'].includes(u));
 
@@ -1517,14 +1568,16 @@ function gerar(){
 
   /* ---------- BLOCO CONSORCIADO ---------- */
   html += '<div class="bl" id="bl_cons">';
-  html += slideCapa('Orientação para uso de crédito', tituloUtz, nomeCapa, 'Consorciado', creditoLinha);
+  html += slideCapa(transf ? 'Transferência de cota contemplada' : 'Orientação para uso de crédito', tituloUtz, nomeCapa, transf ? 'Novo titular' : 'Consorciado', creditoLinha);
+  if(transf) html += slideComoFunciona('novo');
 
   const cTipo = chipVals('c_tipo')[0]||'pf';
   if(cTipo==='pf'){
     const cNome = document.getElementById('c_nome').value.trim() || nomeCapa;
     const ec = document.getElementById('c_ec').value;
     const pacto = ec==='casado' && precisaPacto(document.getElementById('c_regime').value, document.getElementById('c_pre77').checked);
-    const cardsC = docsPessoais(ec, {dps:true, pacto, bancarios: consorciadoRecebe}).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
+    const cardsC = ajustaDocsTransf(docsPessoais(ec, {dps:true, pacto, bancarios: consorciadoRecebe}),
+      {crnm: document.getElementById('c_crnm').checked, dados: transf ? T.dadosNovoTitular : null}).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
 
     const temCj = (ec==='casado'||ec==='solteiro_ue');
     const cjNome = temCj ? (document.getElementById('cj_nome').value.trim()||'[Cônjuge]') : '';
@@ -1532,9 +1585,11 @@ function gerar(){
       // documentos do cônjuge nos mesmos cards (unificação automática por título+descrição)
       if(ec==='casado') cardsC.push({t:T.casamento[0], d:T.casamento[1], pessoa:cjNome});
       else { cardsC.push({t:T.nasc[0], d:T.nasc[1], pessoa:cjNome}); cardsC.push({t:T.escUE[0], d:T.escUE[1], pessoa:cjNome}); }
-      cardsC.push({t:T.cnh[0], d:T.cnh[1], pessoa:cjNome});
+      const cjId = document.getElementById('cj_crnm').checked ? T.crnm : T.cnh;
+      const cjDados = transf ? T.dadosNovoTitular : T.dados;
+      cardsC.push({t:cjId[0], d:cjId[1], pessoa:cjNome});
       cardsC.push({t:T.residencia[0], d:T.residencia[1], pessoa:cjNome});
-      cardsC.push({t:T.dados[0], d:T.dados[1], pessoa:cjNome});
+      cardsC.push({t:cjDados[0], d:cjDados[1], pessoa:cjNome});
     }
     html += slideCards('Documentos pessoais', temCj ? cNome+' e '+cjNome : cNome, cardsC);
 
@@ -1591,7 +1646,7 @@ function gerar(){
     const tituloMatriculaPrincipal = temGaragemSeparada
       ? (document.getElementById('i_aptobox').checked ? 'Matrícula do apartamento' : 'Matrícula do imóvel')
       : 'Matrícula de inteiro teor';
-    cardsImovel.push({t:tituloMatriculaPrincipal, d:(iObs? iObs+'. ':'')+'Certidão atualizada, obtida no Registro de Imóveis, completa, frente e verso.'});
+    cardsImovel.push({t:tituloMatriculaPrincipal, d:(iObs? iObs+'. ':'')+'Certidão atualizada, obtida no Registro de Imóveis, completa, frente e verso.'+(transf?' Deve constar a alienação fiduciária à HS Consórcios em nome do titular atual.':'')});
     if(document.getElementById('i_aberta1').checked){
       const nOrig = document.getElementById('i_origem').value.trim();
       cardsImovel.push({t:'Matrícula de origem', d:'Enviar digitalizada a matrícula'+(nOrig?' de nº '+nOrig:'')+', da qual o imóvel foi originado — exigida por tratar-se de matrícula aberta há menos de 1 ano.'});
@@ -1637,6 +1692,7 @@ function gerar(){
     slideCond = slideCards('Documentos do condomínio'+(condNome?' — '+condNome:''), subCond, cardsCond);
   }
   if(utz.includes('aquisicao')) cardsImovel.push({t:'Termo de opção', d:'Será emitido pela Redecon (após o recebimento de todos os documentos) e encaminhado para assinatura das partes.'});
+  if(transf) cardsImovel.push({t:'Termo de opção', d:'Será emitido pela Redecon, se exigido pela administradora, e encaminhado para assinatura das partes.'});
 
   /* docs específicos por utilização — bloco consorciado */
   if(obraTipo){
@@ -1678,14 +1734,24 @@ function gerar(){
   html += slideObs();
 
   /* custas do consorciado */
-  const custas = [
+  const custas = transf ? [
+    ['Taxa de transferência','1% do valor total da carta de crédito, lançada pela HS Consórcios. É paga pelo novo titular, salvo outro acordo entre as partes. Em alguns casos de parentesco pode haver isenção, conforme análise da administradora.'],
+    ['Vistoria do imóvel','R$ 1.100,00 para imóveis de até 1.000 m², paga por boleto (o crédito já foi utilizado pelo titular atual). Na vistoria serão avaliados o valor de mercado e a regularidade do imóvel.'],
+    ['ITBI','Taxa da Prefeitura Municipal sobre a transmissão do imóvel. Custa do novo titular.'],
+    ['Registro de Imóveis','Averbação do contrato (Emolumentos e FUNREJUS — quando for o caso).'],
+    ['Instrumento particular com força de escritura pública','Confeccionado pela HS. A forma de cobrança será informada pela administradora.'],
+    ['Certificado digital ICP-Brasil de Pessoa Física (caso não tenha)','Obrigatório para todas as partes que assinarão o contrato.'],
+    ['Seguro do imóvel','Após a emissão do laudo de engenharia, será avaliada a necessidade da contratação. Caso o laudo indique a obrigatoriedade, a exigência será incluída no contrato.'],
+  ] : [
     ['Vistoria do imóvel','Valor de R$ 1.100,00 para imóveis de até 1.000m² (pode ser descontado do crédito). Na vistoria serão avaliadas possíveis divergências e o valor de mercado do imóvel (deve ser igual ou superior ao valor do fundo comum).'],
     ['Registro de Imóveis','Averbação do Contrato (Emolumentos e FUNREJUS — quando for o caso).'],
   ];
-  if(utz.includes('aquisicao')) custas.push(['ITBI','Taxa da Prefeitura Municipal, baseada no valor informado de compra e venda. Custa do comprador.']);
-  custas.push(['Instrumento particular com força de escritura pública','Confeccionado pela HS e descontado do crédito.']);
-  custas.push(['Certificado digital ICP-Brasil de Pessoa Física (caso não tenha)','Obrigatório para todas as partes que assinarão o contrato.']);
-  custas.push(['Seguro do imóvel','Após a emissão do laudo de engenharia, será avaliada a necessidade da contratação. Caso o laudo indique a obrigatoriedade, a exigência será incluída no contrato.']);
+  if(!transf){
+    if(utz.includes('aquisicao')) custas.push(['ITBI','Taxa da Prefeitura Municipal, baseada no valor informado de compra e venda. Custa do comprador.']);
+    custas.push(['Instrumento particular com força de escritura pública','Confeccionado pela HS e descontado do crédito.']);
+    custas.push(['Certificado digital ICP-Brasil de Pessoa Física (caso não tenha)','Obrigatório para todas as partes que assinarão o contrato.']);
+    custas.push(['Seguro do imóvel','Após a emissão do laudo de engenharia, será avaliada a necessidade da contratação. Caso o laudo indique a obrigatoriedade, a exigência será incluída no contrato.']);
+  }
   html += slideCustas(custas);
   html += slideResumoFin('imovel', false, temDevedorSolidario());
   html += slideFinal();
@@ -1708,7 +1774,8 @@ function gerar(){
         return v.querySelector('.f_nomepj').value.trim()||'[Empresa vendedora]';
       }).join(' e ') || '[Vendedores]';
 
-    html += slideCapa('Orientação para uso de crédito', tituloUtz, nomesV, 'Vendedores', '');
+    html += slideCapa(transf ? 'Transferência de cota contemplada' : 'Orientação para uso de crédito', tituloUtz, nomesV, transf ? 'Atual titular' : 'Vendedores', transf ? creditoLinha : '');
+    if(transf) html += slideComoFunciona('atual');
 
     vends.forEach(v=>{
       if(v.querySelector('.f_tipo').value==='pf'){
@@ -1725,20 +1792,23 @@ function gerar(){
             cardsV.push({t:'Certidão de nascimento', d:T.nasc[1], pessoa:casal});
             cardsV.push({t:'Escritura pública de união estável', d:T.escUE[1], pessoa:casal});
           }
-          cardsV.push({t:'CNH digital', d:T.cnh[1], pessoa:casal});
+          const vCrnm = !!v.querySelector('.f_crnm')?.checked, vCjCrnm = !!v.querySelector('.f_cjcrnm')?.checked;
+          if(!vCrnm && !vCjCrnm) cardsV.push({t:'CNH digital', d:T.cnh[1], pessoa:casal});
+          else [[n, vCrnm],[cjV, vCjCrnm]].forEach(([pn, ehCrnm])=>{ const id = ehCrnm ? T.crnm : T.cnh; cardsV.push({t:id[0], d:id[1], pessoa:pn}); });
           cardsV.push({t:'Comprovante de residência', d:T.residencia[1], pessoa:casal});
-          cardsV.push({t:T.bancarios[0], d:T.bancarios[1], pessoa:n});
-          cardsV.push({t:T.dados[0], d:T.dados[1], pessoa:casal});
+          if(!transf) cardsV.push({t:T.bancarios[0], d:T.bancarios[1], pessoa:n});
+          const dV = transf ? T.dadosAtualTitular : T.dados;
+          cardsV.push({t:dV[0], d:dV[1], pessoa:casal});
           html += slideCards('Documentos pessoais', casal, cardsV);
         } else {
-          const cardsV = docsPessoais(ecV, {bancarios:true}).map(d=>({t:d[0],d:d[1],pessoa:n}));
+          const cardsV = ajustaDocsTransf(docsPessoais(ecV, {bancarios:!transf}), {crnm: !!v.querySelector('.f_crnm')?.checked, dados: transf ? T.dadosAtualTitular : null}).map(d=>({t:d[0],d:d[1],pessoa:n}));
           html += slideCards('Documentos pessoais', n, cardsV);
         }
       } else {
         const n = v.querySelector('.f_nomepj').value.trim()||'[Empresa vendedora]';
         const ativo = v.querySelector('.f_ativo').value;
         const cardsEmpresa = [
-          {t:'Dados bancários', d:'Foto do cartão, print da conta ou talão de cheque constando: nome da empresa, banco, agência e número da conta.', pessoa:n},
+          ...(transf ? [] : [{t:'Dados bancários', d:'Foto do cartão, print da conta ou talão de cheque constando: nome da empresa, banco, agência e número da conta.', pessoa:n}]),
           {t:'Certidão simplificada da Junta Comercial', d:'Atualizada — validade de 30 dias.', pessoa:n},
           {t:'Contrato Social ou Consolidação', d:'Cópia com autenticação digital, datada após 2003. Caso tenha alterações após a consolidação, enviá-las. Via eletrônica ou desmaterializada.', pessoa:n},
         ];
@@ -1766,7 +1836,7 @@ function gerar(){
           {t:'Procuração pública', d:'Lavrada em Tabelionato, enviada de forma desmaterializada ou com assinatura digital (autenticada digitalmente). Os poderes da procuração serão analisados pela administradora para validar a representação no processo.', pessoa:pN},
         ];
         docsPessoais(pEc, {}).forEach(dd=>cardsP.push({t:dd[0], d:dd[1], pessoa:pN}));
-        cardsP.push({t:'Observação — pagamento', d:'O procurador assina e acompanha o processo, mas o pagamento será realizado ao proprietário do imóvel — os dados bancários permanecem em nome de '+nomeVend+'.', pessoa:pN});
+        if(!transf) cardsP.push({t:'Observação — pagamento', d:'O procurador assina e acompanha o processo, mas o pagamento será realizado ao proprietário do imóvel — os dados bancários permanecem em nome de '+nomeVend+'.', pessoa:pN});
         html += slideCards('Procurador — Documentos', pN+' · representa '+nomeVend, cardsP);
       }
     });
@@ -1803,9 +1873,9 @@ function gerar(){
   /* barra de emissão: PDFs separados quando há vendedores */
   let bar = '<div class="printbar no-print">';
   bar += `<button class="btn btn-light" onclick="selTodas(true)">\u2713 Incluir todas</button><button class="btn btn-light" onclick="selTodas(false)">\u2715 Excluir todas</button>`;
-  bar += barraPDFs(nomeCapa, temVend ? ['PDF dos vendedores','Vendedores'] : null);
+  bar += barraPDFs(nomeCapa, temVend ? (transf ? ['PDF do atual titular','Atual titular'] : ['PDF dos vendedores','Vendedores']) : null);
   bar += `<button class="btn btn-light" onclick="criarProcessoNoAcompanhamento('imovel', this)">🗂️ Criar processo no acompanhamento</button>`;
-  if(utz.includes('aquisicao')) bar += `<button class="btn btn-light" onclick="abrirTermoOpcao()">📝 Gerar Termo de Opção</button>`;
+  if(utz.includes('aquisicao') || transf) bar += `<button class="btn btn-light" onclick="abrirTermoOpcao()">📝 Gerar Termo de Opção</button>`;
   if(dpsDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDPS()">🛡️ Gerar DPS</button>`;
   bar += '</div>';
   html = bar + html;
@@ -3059,7 +3129,8 @@ function atualizarMensagensEnvio(modo){
   /* 4) Junto ao PDF do(s) vendedor(es) / veículo */
   if(modo==='imovel'){
     const utz = chipVals('p_utz');
-    const temVend = utz.includes('aquisicao') || utz.includes('quit_terceiro');
+    const transf = utz.includes('transf_bem');
+    const temVend = utz.includes('aquisicao') || utz.includes('quit_terceiro') || transf;
     if(temVend){
       const nomesV = [...document.querySelectorAll('#vends .subcard')].map(v=>{
         if(v.querySelector('.f_tipo').value==='pf'){
@@ -3072,7 +3143,11 @@ function atualizarMensagensEnvio(modo){
       }).filter(Boolean);
       if(nomesV.length){
         const lista = nomesV.length>1 ? nomesV.join(', ') : nomesV[0];
-        msgs.push({
+        if(transf) msgs.push({
+          titulo: '📄 Junto ao PDF do atual titular',
+          texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+', atual titular da cota, e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n⚠️ Importante: para a administradora iniciar a transferência, todas as parcelas precisam estar em dia.'
+        });
+        else msgs.push({
           titulo: '📄 Junto ao PDF do(s) vendedor(es)',
           texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+' e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: Atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
         });
@@ -3218,7 +3293,8 @@ function devBloco(dv, i, modo, tituloCapa, creditoLinha){
 function barraPDFs(nomeCapa, vendBtn){
   const devs = [...document.querySelectorAll('#devs .subcard')];
   if(!devs.length && !vendBtn) return `<button class="btn btn-coral" onclick="printBloco('tudo','${nomeArq(nomeCapa)}')">🖨 Imprimir / Salvar PDF</button><button class="btn btn-light" onclick="partesAbrir('${nomeArq(nomeCapa)}')">📑 PDF por partes</button>`;
-  let b = `<button class="btn btn-coral" onclick="printBloco('cons','${nomeArq(nomeCapa)}')">🖨 PDF do consorciado</button>`;
+  const rotCons = chipVals('p_utz').includes('transf_bem') && (chipVals('modo')[0]||'imovel')==='imovel' ? 'PDF do novo titular' : 'PDF do consorciado';
+  let b = `<button class="btn btn-coral" onclick="printBloco('cons','${nomeArq(nomeCapa)}')">🖨 ${rotCons}</button>`;
   devs.forEach((dv,i)=>{
     const n = nomeCapaDevedor(dv);
     b += `<button class="btn btn-coral" onclick="printBloco('dev${i}','${nomeArq(n)}')">🖨 PDF do devedor solidário${devs.length>1?' — '+confEsc((dv.querySelector('.f_nome').value||'').trim()||('Devedor '+(i+1))):''}</button>`;
@@ -3301,9 +3377,9 @@ function criarProcessoNoAcompanhamento(modo, btnEl){
     tipo = 'Imóvel';
     const utz = chipVals('p_utz');
     const MAPA = {quit_terceiro:'Quitação de financiamento + compra', construcao:'Construção', ampliacao:'Ampliação',
-                  reforma:'Reforma', quit_propria:'Quitação de financiamento', reembolso:'Reembolso', aquisicao:'Aquisição'};
+                  reforma:'Reforma', quit_propria:'Quitação de financiamento', reembolso:'Reembolso', aquisicao:'Aquisição', transf_bem:'Transferência com bem entregue'};
     subtipo = 'Aquisição';
-    for(const k of ['quit_terceiro','construcao','ampliacao','reforma','quit_propria','reembolso','aquisicao']){
+    for(const k of ['transf_bem','quit_terceiro','construcao','ampliacao','reforma','quit_propria','reembolso','aquisicao']){
       if(utz.includes(k)){ subtipo = MAPA[k]; break; }
     }
   } else {
@@ -3803,8 +3879,8 @@ function coletarForm(){
        tipo:chipVals('a_tipo')[0]||'pf', pjRegime:g('a_pj_regime').value, pjSeguro:g('a_pj_seguro').value, pjSocioDps:g('a_pj_sociodps').value,
        pjSocios:g('a_pj_socios').value, bancarios:g('a_bancarios').checked, semRenda:g('a_semrenda').checked},
     p:{nome:g('p_nome').value, grupo:g('p_grupo').value, cota:g('p_cota').value, data:g('p_data').value, valor:g('p_valor').value, utz:chipVals('p_utz')},
-    c:{tipo:chipVals('c_tipo')[0]||'pf', nome:g('c_nome').value, ec:g('c_ec').value, regime:g('c_regime').value, pre77:g('c_pre77').checked, rendas:chipVals('c_rendas'), empRegime:g('c_emp_regime').value},
-    cj:{nome:g('cj_nome').value, rendaOn:g('cj_renda_on').checked, rendas:chipVals('cj_rendas'), empRegime:g('cj_emp_regime').value},
+    c:{tipo:chipVals('c_tipo')[0]||'pf', nome:g('c_nome').value, ec:g('c_ec').value, regime:g('c_regime').value, pre77:g('c_pre77').checked, rendas:chipVals('c_rendas'), empRegime:g('c_emp_regime').value, crnm:g('c_crnm').checked},
+    cj:{nome:g('cj_nome').value, rendaOn:g('cj_renda_on').checked, rendas:chipVals('cj_rendas'), empRegime:g('cj_emp_regime').value, crnm:g('cj_crnm').checked},
     pj:{nome:g('pj_nome').value, regime:g('pj_regime').value, seguro:g('pj_seguro').value, socioDps:g('pj_socio_dps').value,
         socios:[...document.querySelectorAll('#pj_socios .subcard')].map(s=>({nome:s.querySelector('.f_nome').value, ec:s.querySelector('.f_ec').value}))},
     devs:[...document.querySelectorAll('#devs .subcard')].map(s=>({nome:s.querySelector('.f_nome').value, ec:s.querySelector('.f_ec').value,
@@ -3813,7 +3889,9 @@ function coletarForm(){
         cjRendas:[...s.querySelectorAll('.f_cjrendas .chip.on')].map(c=>c.dataset.v), cjEmp:s.querySelector('.f_cjempregime')?.value||'simples'})),
     vends:[...document.querySelectorAll('#vends .subcard')].map(s=>({tipo:s.querySelector('.f_tipo').value, nome:s.querySelector('.f_nome').value,
         ec:s.querySelector('.v_pf .f_ec').value, cjnome:s.querySelector('.f_cjnome')?.value||'', nomepj:s.querySelector('.f_nomepj').value,
-        sociospj:s.querySelector('.f_sociospj').value, ativo:s.querySelector('.f_ativo').value})),
+        sociospj:s.querySelector('.f_sociospj').value, ativo:s.querySelector('.f_ativo').value,
+        crnm:!!s.querySelector('.f_crnm')?.checked, cjcrnm:!!s.querySelector('.f_cjcrnm')?.checked,
+        temproc:!!s.querySelector('.f_temproc')?.checked, procnome:s.querySelector('.f_procnome')?.value||'', procec:s.querySelector('.f_procec')?.value||'solteiro'})),
     parentesco:g('v_parentesco').checked,
     anus:[...document.querySelectorAll('#anus .subcard')].map(s=>({nome:s.querySelector('.f_nome').value, ec:s.querySelector('.f_ec').value})),
     i:{tipo:chipVals('i_tipo')[0]||'urbano', id:g('i_id').value, cond:g('i_cond').value, condnome:g('i_condnome').value, aptobox:g('i_aptobox').checked, garagem:g('i_garagem').checked,
@@ -3844,6 +3922,7 @@ function aplicarForm(o){
   g('p_nome').value=o.p.nome; g('p_grupo').value=o.p.grupo||''; g('p_cota').value=o.p.cota||''; g('p_data').value=o.p.data; g('p_valor').value=MoedaBR.normalizar(o.p.valor);
   g('c_nome').value=o.c.nome; g('c_ec').value=o.c.ec; g('c_regime').value=o.c.regime; g('c_pre77').checked=o.c.pre77; g('c_emp_regime').value=o.c.empRegime;
   g('cj_nome').value=o.cj.nome; g('cj_renda_on').checked=o.cj.rendaOn; g('cj_emp_regime').value=o.cj.empRegime;
+  g('c_crnm').checked=!!o.c.crnm; g('cj_crnm').checked=!!o.cj.crnm;
   g('pj_nome').value=o.pj.nome; g('pj_regime').value=o.pj.regime; g('pj_seguro').value=o.pj.seguro;
   g('pj_socios').innerHTML=''; o.pj.socios.forEach(s=>{ addSocio(); const el=g('pj_socios').lastElementChild; el.querySelector('.f_nome').value=s.nome; el.querySelector('.f_ec').value=s.ec; });
   g('pj_socio_dps').dataset.salvo = o.pj.socioDps || ''; g('pj_socio_dps').value=''; dpsSociosSync();
@@ -3859,6 +3938,7 @@ function aplicarForm(o){
     el.querySelector('.f_tipo').value=v.tipo; vendTipo(el.querySelector('.f_tipo'));
     el.querySelector('.f_nome').value=v.nome; el.querySelector('.v_pf .f_ec').value=v.ec;
     el.querySelector('.f_cjnome').value=v.cjnome;
+    el.querySelector('.f_crnm').checked=!!v.crnm; el.querySelector('.f_cjcrnm').checked=!!v.cjcrnm;
     el.querySelector('.f_cjwrap').classList.toggle('hide', !((v.ec==='casado'||v.ec==='solteiro_ue')));
     el.querySelector('.f_nomepj').value=v.nomepj; el.querySelector('.f_sociospj').value=v.sociospj; el.querySelector('.f_ativo').value=v.ativo;
     el.querySelector('.f_temproc').checked=!!v.temproc; el.querySelector('.f_procwrap').classList.toggle('hide', !v.temproc);

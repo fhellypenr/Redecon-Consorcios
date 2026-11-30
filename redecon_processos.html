@@ -734,6 +734,23 @@ const ETAPAS_QUITACAO_COMPRA=[
   {nome:'Pagamento compra e venda',tipo:'unico',msg:'Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à compra do imóvel, está programado para amanhã, com previsão de crédito na conta do vendedor entre 12h e 15h.\n\nPor favor, nos avise assim que confirmar o recebimento ou caso note qualquer divergência. 📩'}
 ];
 
+/* Transferência com bem entregue (imóvel): fase de transferência (termo do GDI + e-mail transferencias@ + D4Sign + taxa de 1% + análise de cadastro)
+   e depois o fluxo do imóvel como aquisição SEM pagamento (e-mails HS de 24/11/2026 + Fhellype 30/11/2026: sem gravame e sem parecer). */
+const ETAPAS_TRANSF_BEM_IMOVEL=[
+  {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
+  {nome:'Termo de transferência emitido (GDI)',tipo:'unico',msg:''},
+  {nome:'Envio às Transferências HS',tipo:'unico',msg:'Olá, [Nome]!\n\nO termo de transferência e os documentos foram encaminhados à administradora. ✅\n\nEm breve as partes vão receber por e-mail o link para a assinatura digital. Assim que chegar, te orientamos!'},
+  {nome:'Assinatura do termo de transferência',tipo:'intervalo',msg:'Olá, [Nome]!\n\nO termo de transferência foi enviado por e-mail para a assinatura digital de todas as partes.\n\nAo assinar, é obrigatório ter em mãos um documento pessoal com foto. Nos avise assim que concluir para realizarmos a conferência. ✅'},
+  {nome:'Taxa de transferência',tipo:'unico',msg:'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do valor da carta de crédito). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+  {nome:'Análise de cadastro (Transferências)',tipo:'intervalo',msg:'Olá, [Nome]!\n\nO termo foi assinado e o cadastro do novo titular está em análise pela administradora.\n\nAssim que tivermos retorno, te avisamos!'},
+  {nome:'Transferência aprovada / abertura no Portal',tipo:'unico',msg:'Boa notícia, [Nome]! 🙌🏻\n\nA administradora aprovou a transferência. Agora o processo segue para a etapa do imóvel: vistoria, contrato e registro.\n\nQualquer novidade, te avisamos!'},
+  ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Checklist de documentos' && e.nome!=='Programação de pagamento').map(e=>
+    e.nome==='Leitura da matrícula / Análise de crédito / Emissão das certidões'
+      ? Object.assign({}, e, {msg:'Olá, [Nome]! Tudo bem?\n\nO processo avançou mais uma etapa. Agora está em análise simultânea de crédito, emissão das certidões, análise da matrícula e seguro de vida.\n\nApós a conclusão da análise da matrícula, será enviado o boleto da taxa de vistoria e a engenharia agendará a avaliação no imóvel.\n\nO processo está seguindo bem. Qualquer novidade, te avisamos!'})
+      : e),
+  {nome:'Averbação concluída',tipo:'unico',msg:'Bom dia, [Nome]! Tudo bem?\n\nA averbação do contrato foi concluída no Registro de Imóveis! 🎉\n\nA transferência está finalizada: a cota e o imóvel agora estão em nome do novo titular. Segue em anexo o contrato assinado e a matrícula atualizada para o seu arquivo.'}
+];
+
 const ETAPAS_SUBST_GARANTIA_VEICULO=[
   {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
   {nome:'Processo em análise',tipo:'unico',msg:'Olá, [Nome]!\nOs documentos foram encaminhados para a administradora para análise da substituição de garantia. ✅\nEstamos acompanhando o processo de perto.\nAssim que tivermos novidades, te avisamos!'},
@@ -978,7 +995,10 @@ function salvarMsgEtapa(){
 let TEMPLATES_OVERRIDE = {};
 function _templateChave(tipo, subtipo){ return tipo+'::'+subtipo; }
 function _templateBase(tipo, subtipo){
-  if(tipo==='Imóvel') return subtipo==='Quitação de financiamento + compra' ? ETAPAS_QUITACAO_COMPRA : ETAPAS_IMOVEL;
+  if(tipo==='Imóvel'){
+    if(subtipo==='Transferência com bem entregue') return ETAPAS_TRANSF_BEM_IMOVEL;
+    return subtipo==='Quitação de financiamento + compra' ? ETAPAS_QUITACAO_COMPRA : ETAPAS_IMOVEL;
+  }
   if(subtipo==='Reembolso') return ETAPAS_REEMBOLSO_VEICULO;
   return subtipo==='Substituição de garantia' ? ETAPAS_SUBST_GARANTIA_VEICULO : ETAPAS_VEICULO;
 }
