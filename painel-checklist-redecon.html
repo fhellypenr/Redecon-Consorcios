@@ -2547,7 +2547,7 @@ function negAtualizarResumo(){
     else {
       box.style.display='block';
       box.innerHTML='<b>📋 Constam processos em '+lista.length+' consulta'+(lista.length>1?'s':'')+':</b>'
-        + lista.map(x=>'• '+x.pessoa+' — '+x.certidao+(x.proc?' — nº '+x.proc:' (nº do processo não informado)')).join('<br>');
+        + lista.map(x=>'• '+escHTMLPainel(x.pessoa)+' — '+escHTMLPainel(x.certidao)+(x.proc?' — nº '+escHTMLPainel(x.proc):' (nº do processo não informado)')).join('<br>');
     }
   }
   const boxPrint=document.getElementById('neg_obs_print');
@@ -2556,7 +2556,7 @@ function negAtualizarResumo(){
     else {
       boxPrint.innerHTML='<h4>📋 Observação — processos constantes nas certidões</h4>'
         + '<p>Constam processos nas consultas abaixo. A HS Consórcios irá analisar cada certidão negativa e, caso necessário, poderá solicitar documentos complementares para a visualização completa desses processos.</p>'
-        + '<ul>'+lista.map(x=>'<li>'+x.pessoa+' — '+x.certidao+(x.proc?' — nº '+x.proc:'')+'</li>').join('')+'</ul>';
+        + '<ul>'+lista.map(x=>'<li>'+escHTMLPainel(x.pessoa)+' — '+escHTMLPainel(x.certidao)+(x.proc?' — nº '+escHTMLPainel(x.proc):'')+'</li>').join('')+'</ul>';
     }
   }
 }
@@ -2567,10 +2567,10 @@ function negRender(){
   let h='<table class="neg"><tr><th class="cert">Pessoa / Certidão</th>';
   NEG.pessoas.forEach((p,i)=>{
     h+=`<th class="pcab"><button class="rmp no-print" onclick="negRmPessoa(${i})">✕</button>
-      <input placeholder="Nome" value="${p.nome||''}" oninput="negSet(${i},'nome',this.value)">
-      <input placeholder="CPF / CNPJ" value="${p.cpf||''}" oninput="negSet(${i},'cpf',this.value)">
-      <input placeholder="Nascimento" value="${p.nasc||''}" oninput="negSet(${i},'nasc',this.value)">
-      <input placeholder="Parte no processo" value="${p.parte||''}" oninput="negSet(${i},'parte',this.value)"></th>`;
+      <input placeholder="Nome" value="${escHTMLPainel(p.nome)}" oninput="negSet(${i},'nome',this.value)">
+      <input placeholder="CPF / CNPJ" value="${escHTMLPainel(p.cpf)}" oninput="negSet(${i},'cpf',this.value)">
+      <input placeholder="Nascimento" value="${escHTMLPainel(p.nasc)}" oninput="negSet(${i},'nasc',this.value)">
+      <input placeholder="Parte no processo" value="${escHTMLPainel(p.parte)}" oninput="negSet(${i},'parte',this.value)"></th>`;
   });
   h+='</tr>';
   CERTS.forEach(c=>{
@@ -2579,8 +2579,8 @@ function negRender(){
       const cel=p.cert[c.k]||{s:'',d:'',proc:''};
       h+=`<td><select id="ns_${i}_${c.k}" class="${negClasse(cel.s)}" onchange="negSetCert(${i},'${c.k}','s',this.value)">`;
       NEG_STATUS.forEach(s=>{ h+=`<option ${s===cel.s?'selected':''}>${s}</option>`; });
-      h+=`</select><input class="dt" id="nd_${i}_${c.k}" placeholder="Data" value="${cel.d||''}" oninput="negSetCert(${i},'${c.k}','d',this.value)">`;
-      h+=`<input class="dtproc" id="np_${i}_${c.k}" placeholder="Nº do processo" value="${cel.proc||''}" oninput="negSetCert(${i},'${c.k}','proc',this.value)" style="${(cel.s||'').includes('Constam processos')?'':'display:none'}"></td>`;
+      h+=`</select><input class="dt" id="nd_${i}_${c.k}" placeholder="Data" value="${escHTMLPainel(cel.d)}" oninput="negSetCert(${i},'${c.k}','d',this.value)">`;
+      h+=`<input class="dtproc" id="np_${i}_${c.k}" placeholder="Nº do processo" value="${escHTMLPainel(cel.proc)}" oninput="negSetCert(${i},'${c.k}','proc',this.value)" style="${(cel.s||'').includes('Constam processos')?'':'display:none'}"></td>`;
     });
     h+='</tr>';
   });
@@ -2779,7 +2779,7 @@ function aplicarAnalise(){
   onFormChange();
   const r=document.getElementById('pre_resumo');
   r.style.display='block';
-  r.innerHTML='<b>✅ Análise aplicada:</b><br>'+resumo.map(x=>'• '+x).join('<br>')+'<br><br>Confira a aba <b>2 · Negativas</b> (pessoas já montadas) e a aba <b>3 · Checklist</b> (complete consorciado e renda antes de gerar).';
+  r.innerHTML='<b>✅ Análise aplicada:</b><br>'+resumo.map(x=>'• '+escHTMLPainel(x)).join('<br>')+'<br><br>Confira a aba <b>2 · Negativas</b> (pessoas já montadas) e a aba <b>3 · Checklist</b> (complete consorciado e renda antes de gerar).';
 }
 
 /* ===================== PROCESSOS (pastinhas) ===================== */
@@ -2805,6 +2805,10 @@ function tipoModalCancelar(){
   _tipoModalCallback = null;
 }
 function procsAll(){ return store.get('redecon_procs') || {}; }
+/* SEGURANÇA (01/12/2026): nome de processo e dados salvos podem vir da nuvem (outro usuário) ou de .json importado.
+   Antes de ir para a tela como HTML, sempre passam por aqui. */
+function escHTMLPainel(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escJsAttrPainel(s){ return escHTMLPainel(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function procBadge(){ document.getElementById('proc_badge').textContent = PROC_ATUAL ? ('🗂 '+PROC_ATUAL) : ''; }
 function limparFormSilencioso(){
   document.querySelectorAll('#form input[type=text], #form textarea').forEach(i=>i.value='');
@@ -2914,9 +2918,9 @@ function procRender(){
       : ((o.p&&o.p.utz&&o.p.utz.length) ? o.p.utz.map(u=>UTZ_LABEL[u]||u).join(' + ') : '');
     const info=[tipo, o._salvoEm?('salvo em '+o._salvoEm):''].filter(Boolean).join(' · ');
     const atual = n===PROC_ATUAL ? ' <span style="color:var(--coral);font-weight:700">(aberto)</span>' : '';
-    const q = n.replace(/'/g,"\\'");
+    const q = escJsAttrPainel(n);
     return `<div class="subcard" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:200px"><b>${n}</b>${atual}<br><span class="hint">${info}</span></div>
+      <div style="flex:1;min-width:200px"><b>${escHTMLPainel(n)}</b>${atual}<br><span class="hint">${escHTMLPainel(info)}</span></div>
       <button class="btn btn-coral" onclick="procAbrir('${q}')">Abrir</button>
       <button class="btn btn-light" onclick="procExportar('${q}')">Exportar .json</button>
       <button class="btn btn-light" onclick="procExcluir('${q}')">🗑</button>
@@ -3170,10 +3174,10 @@ function atualizarMensagensEnvio(modo){
       const id = 'msgenvio_'+i;
       return '<div class="no-print" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:10px">'
-        + '<b style="font-size:13px">'+m.titulo+'</b>'
+        + '<b style="font-size:13px">'+escHTMLPainel(m.titulo)+'</b>'
         + '<button class="btn btn-light" data-copyfor="'+id+'" style="padding:5px 10px;font-size:12px;flex:0 0 auto" onclick="copiarMsgEnvio(\''+id+'\')">Copiar</button>'
         + '</div>'
-        + '<div id="'+id+'" style="white-space:pre-wrap;font-size:13px;color:#333;line-height:1.5" contenteditable="true">'+m.texto+'</div>'
+        + '<div id="'+id+'" style="white-space:pre-wrap;font-size:13px;color:#333;line-height:1.5" contenteditable="true">'+escHTMLPainel(m.texto)+'</div>'
         + '</div>';
     }).join('');
 }
@@ -3411,6 +3415,7 @@ function _criarProcessoViaIframe(params, btn, textoOriginal, forcado){
   }, 12000);
 
   function onMsg(e){
+    if(e.source !== frame.contentWindow || e.origin !== location.origin) return;  // segurança: só ouve o próprio iframe
     const d = e.data;
     if(!d || d.source !== 'redecon-processos') return;
     if(resolvido) return;

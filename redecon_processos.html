@@ -894,6 +894,7 @@ function salvar(){
     const idx=processos.findIndex(p=>p.id===pSel.id);
     if(idx>=0) processos[idx].ultimaAtualizacao=today();
   }
+  limparProcessos(processos); // segurança: nunca grava texto que vire código na tela
   const json=JSON.stringify(processos);
   _ss.localOk=true;
   try{ localStorage.setItem('redecon_v1',json); }catch(e){ _ss.localOk=false; console.error('Erro ao gravar no navegador:',e); }
@@ -918,7 +919,7 @@ function abrirMsgEtapa(idx){
   if(et.msg==='VARIANTES'&&et.msgVariantes){
     // Montar abas
     const abas=et.msgVariantes.map((v,vi)=>
-      `<button class="msg-aba ${vi===0?'ativa':''}" onclick="selecionarAba(${vi},${et.msgVariantes.length},${idx})">${v.label}</button>`
+      `<button class="msg-aba ${vi===0?'ativa':''}" onclick="selecionarAba(${vi},${et.msgVariantes.length},${idx})">${textoSeguro(v.label)}</button>`
     ).join('');
     document.getElementById('msg-popup-abas').innerHTML=abas;
     document.getElementById('msg-popup-abas').style.display='flex';
@@ -1126,6 +1127,8 @@ async function carregar(){
     try{const r=localStorage.getItem('redecon_v1');if(r)processos=JSON.parse(r)}catch(e){}
   }
 
+  limparProcessos(processos); // segurança: neutraliza texto que poderia virar código na tela
+
   // Migrar nome e variantes da etapa de taxa vistoria em TODOS os processos
   let precisaSalvar = false;
   processos.forEach((p,pi)=>{
@@ -1261,17 +1264,24 @@ function fecharModalNovo(){document.getElementById('modal-novo').classList.remov
 async function processarNovoDaQuery(){
   const params = new URLSearchParams(location.search);
   if(params.get('novo') !== '1') return;
-  const nome = (params.get('nome')||'').trim();
+  const nome = textoSeguro((params.get('nome')||'').trim());
   if(!nome){ history.replaceState({},'',location.pathname); return; }
   const tipo = params.get('tipo')==='Veículo' ? 'Veículo' : 'Imóvel';
   let subtipo = params.get('subtipo') || (tipo==='Imóvel' ? 'Aquisição' : 'Compra');
   if(!SUBTIPOS[tipo].includes(subtipo)) subtipo = SUBTIPOS[tipo][0];
-  const grupo = params.get('grupo') || '';
-  const credito = MoedaBR.normalizar(params.get('credito') || '');
+  const grupo = textoSeguro(params.get('grupo') || '');
+  const credito = textoSeguro(MoedaBR.normalizar(params.get('credito') || ''));
 
-  const emIframe = (window.parent !== window);
+  // Segurança: só conta como "dentro do checklist" se a página-mãe for deste mesmo site.
+  let emIframe = false;
+  if(window.parent !== window){ try{ emIframe = window.parent.location.origin === location.origin; }catch(e){ emIframe = false; } }
+  if(window.parent !== window && !emIframe){ history.replaceState({},'',location.pathname); return; }
+  // Aberto direto por link (fora do checklist): pede confirmação antes de criar qualquer processo.
+  if(!emIframe && !confirm('Este link quer criar um processo novo para "'+nome+'".\n\nSó confirme se foi você que gerou este link pelo checklist. Criar o processo?')){
+    history.replaceState({},'',location.pathname); return;
+  }
   const forcar = params.get('forcar') === '1';
-  const avisarPai = (msg) => { if(emIframe){ try{ window.parent.postMessage(Object.assign({source:'redecon-processos'}, msg), '*'); }catch(e){} } };
+  const avisarPai = (msg) => { if(emIframe){ try{ window.parent.postMessage(Object.assign({source:'redecon-processos'}, msg), location.origin); }catch(e){} } };
 
   const existente = processos.find(p => p.nome.trim().toLowerCase()===nome.toLowerCase() && !p.concluido && !p.cancelado);
   if(existente && !forcar){
@@ -1338,7 +1348,7 @@ function irParaLista(tipo){
   showView('view-lista');
   filtrar(tipo);
 }
-function renderLista(){renderListaFiltro(_listaFiltroAtual)}
+function renderLista(){limparProcessos(processos);renderListaFiltro(_listaFiltroAtual)}
 
 function isEmAnalise(p){ const et=p.etapas.find(e=>e.nome==='Envio p/ análise'||e.nome==='Processo em análise'); return et&&!!et.dataVal; }
 function ultimaInteracao(p){
@@ -1354,11 +1364,11 @@ function renderAnoSelector(){
   const anos=[...new Set(processos.map(p=>{
     const d=p.dataCriacao;
     return d&&d.includes('/')?d.split('/')[2]:null;
-  }).filter(Boolean))].sort().reverse();
+  }).filter(a=>/^\d{4}$/.test(a||'')))].sort().reverse();
   if(anos.length<=1){document.getElementById('ano-selector').innerHTML='';return;}
   const opts=['todos',...anos].map(a=>{
     const active=_anoFiltro===a;
-    return '<button onclick="setAnoFiltro(this,'+JSON.stringify(a)+')" style="padding:6px 16px;font-size:13.5px;font-weight:'+(active?'600':'500')+';border-radius:20px;border:1px solid '+(active?'var(--blue-border)':'var(--border)')+';background:'+(active?'var(--blue-light)':'var(--surface)')+';color:'+(active?'var(--blue)':'var(--text2)')+';cursor:pointer;transition:all .15s">'+(a==='todos'?'Todos':a)+'</button>';
+    return '<button onclick="setAnoFiltro(this,\''+a+'\')" style="padding:6px 16px;font-size:13.5px;font-weight:'+(active?'600':'500')+';border-radius:20px;border:1px solid '+(active?'var(--blue-border)':'var(--border)')+';background:'+(active?'var(--blue-light)':'var(--surface)')+';color:'+(active?'var(--blue)':'var(--text2)')+';cursor:pointer;transition:all .15s">'+(a==='todos'?'Todos':a)+'</button>';
   }).join('');
   document.getElementById('ano-selector').innerHTML=opts;
 }
@@ -1406,6 +1416,30 @@ const KB_LIMITES={
   'Veículo':{atencao:4,atraso:7}
 };
 
+// SEGURANÇA (01/12/2026): texto digitado no sistema ou vindo de link nunca pode virar código na tela.
+// Troca < > " por sinais parecidos (‹ › ”). As mensagens de WhatsApp (msg e textos das variantes)
+// ficam intactas, porque só vão para caixa de texto, nunca para innerHTML.
+function textoSeguro(v){return typeof v==='string'?v.replace(/[<>"]/g,c=>(c==='<'?'‹':c==='>'?'›':'”')):v}
+function _limparValor(v,chave){
+  if(typeof v==='string') return chave==='msg'?v:textoSeguro(v);
+  if(Array.isArray(v)){for(let i=0;i<v.length;i++) v[i]=_limparValor(v[i],chave);return v;}
+  if(v&&typeof v==='object'){
+    for(const k of Object.keys(v)){
+      if(k==='msgVariantes'&&Array.isArray(v[k])){v[k].forEach(x=>{if(x&&typeof x.label==='string') x.label=textoSeguro(x.label);});continue;}
+      v[k]=_limparValor(v[k],k);
+    }
+  }
+  return v;
+}
+/** Limpa a lista de processos no lugar (mantém as mesmas referências, inclusive pSel). */
+function limparProcessos(lista){
+  if(Array.isArray(lista)) lista.forEach(p=>{
+    _limparValor(p,'');
+    // o id vai dentro de onclick="...('id')": só pode ter letra, número, _ e -
+    if(p&&p.id!=null&&!/^[0-9A-Za-z_-]+$/.test(String(p.id))) p.id=String(p.id).replace(/[^0-9A-Za-z_-]/g,'')||String(Date.now());
+  });
+  return lista;
+}
 function kbEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function kbNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim()}
 function _ehQuadro(tipo){return tipo==='todos'||tipo==='andamento'||String(tipo).indexOf('quadro-')===0}
@@ -1658,6 +1692,7 @@ function renderStats(tipo){
 function progresso(p){const t=p.etapas.length,d=p.etapas.filter(et=>et.tipo==='unico'?!!et.dataVal:(!!et.dataInicio&&!!et.dataFim)).length;return Math.round(d/t*100)}
 
 function renderListaFiltro(tipo){
+  limparProcessos(processos);
   // Sincronizar pSel com processos se houver alterações pendentes
   if(pSel){
     const idx=processos.findIndex(p=>p.id===pSel.id);
@@ -1808,6 +1843,7 @@ function renderCard(p){
 
 function abrirDetalhe(id){pSel=processos.find(p=>String(p.id)===String(id));if(!pSel){console.warn('Processo não encontrado:',id);return;}showView('view-relatorio');renderRelatorio()}
 function renderDetalhe(){
+  limparProcessos(processos);
   const p=pSel;
   const etapasHtml=p.etapas.map((et,i)=>{
     const st=statusEtapa(et);
@@ -2170,7 +2206,8 @@ function htmlDevolucoes(procs,nomeEtapa,anoLabel){
     +'<div class="estat-note" style="text-align:left">'+pl(d.total,'devolução','devoluções')+' em '+pl(d.processos,'processo','processos')+' (de '+procs.length+' no período, incluindo cancelados). Motivos iguais são agrupados ignorando maiúsculas, acentos e ponto final. Sem nome de cliente: escreva só o motivo.</div></div></div>';
 }
 function renderEstatisticas(){
-  const anosDisponiveis=[...new Set(processos.map(p=>{const d=p.dataCriacao;return d&&d.includes('/')?d.split('/')[2]:null}).filter(Boolean))].sort().reverse();
+  limparProcessos(processos);
+  const anosDisponiveis=[...new Set(processos.map(p=>{const d=p.dataCriacao;return d&&d.includes('/')?d.split('/')[2]:null}).filter(a=>/^\d{4}$/.test(a||'')))].sort().reverse();
   const anoSel=window._estatAnoSel||(anosDisponiveis[0]||'todos');
   window._estatAnoSel=anoSel;
   const doPeriodo=processos.filter(p=>anoSel==='todos'||(p.dataCriacao&&p.dataCriacao.includes('/')&&p.dataCriacao.split('/')[2]===anoSel));
@@ -2371,7 +2408,7 @@ function desativarFim(idx){pSel.etapas[idx].temFim=false;pSel.etapas[idx].dataVa
 function abrirModalEtapa(){
   const sel=document.getElementById('me-posicao');
   sel.innerHTML='<option value="-1">No início</option>'+
-    pSel.etapas.map((et,i)=>`<option value="${i}">${et.nome}</option>`).join('')+
+    pSel.etapas.map((et,i)=>`<option value="${i}">${textoSeguro(et.nome)}</option>`).join('')+
     '<option value="fim" selected>No final</option>';
   document.getElementById('modal-etapa').classList.add('open')
 }
@@ -2591,6 +2628,7 @@ function renderCreditoRelatorio(p){
   return p.credito?'<div class="rel-row"><div class="rel-row-label">Crédito liberado</div><div class="rel-row-val">'+MoedaBR.rs(p.credito)+'</div></div>':'';
 }
 function renderRelatorio(){
+  limparProcessos(processos);
   const p=pSel;
   // Etapas chave
   const etapaPgto=achaEtapa(p,'pgto');
@@ -2762,7 +2800,7 @@ window._bootAposAuth = async function(){
     processarNovoDaQuery();    // só então cria o processo novo, se houver
   } else {
     // Firebase ainda carregando - usar localStorage enquanto isso
-    try{const r=localStorage.getItem('redecon_v1');if(r)processos=JSON.parse(r)}catch(e){}
+    try{const r=localStorage.getItem('redecon_v1');if(r)processos=limparProcessos(JSON.parse(r))}catch(e){}
     renderLista();
     window._fbProntoCallback = async function(){
       await Promise.all([carregar(), carregarTemplates()]);
