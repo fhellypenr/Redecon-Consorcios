@@ -480,6 +480,7 @@
         <div class="chips" id="v_utz">
           <span class="chip on" data-v="aquisicao">Aquisição</span>
           <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
         </div>
         <div class="hint" id="v_utz_hint"></div>
       </div>
@@ -806,11 +807,11 @@
           <option value="nautico">Bem náutico</option>
         </select>
       </div>
-      <label class="switch"><input type="checkbox" id="v_vendpj"> Vendedor é Pessoa Jurídica</label>
+      <label class="switch"><input type="checkbox" id="v_vendpj"> <span id="v_vendpj_lbl">Vendedor é Pessoa Jurídica</span></label>
       <label class="switch"><input type="checkbox" id="v_temproc" onchange="document.getElementById('v_proc_wrap').classList.toggle('hide', !this.checked)"> Tem procurador</label>
       <div class="field hide" id="v_proc_wrap"><label>Nome do procurador (opcional)</label><input type="text" id="v_procnome" placeholder="Nome"></div>
       <div class="field" style="margin-top:8px"><label>Identificação do veículo (opcional)</label><input type="text" id="v_id" placeholder="Ex.: Onix 1.0 2021 — placa ABC1D23"></div>
-      <div class="hint">Regras internas do bem (não vão no checklist): quitado, sem alienação, sem sinistro, sem leilão, sem remarcação de chassi/motor e dentro do limite de anos do regulamento.</div>
+      <div class="hint" id="v_regras_hint">Regras internas do bem (não vão no checklist): quitado, sem alienação, sem sinistro, sem leilão, sem remarcação de chassi/motor e dentro do limite de anos do regulamento.</div>
     </div>
   </div>
 
@@ -911,7 +912,12 @@ function onFormChange(){
   const utz = chipVals('p_utz');
   const transf = utz.includes('transf_bem');
   const temVend = !avulso && modo==='imovel' && (utz.includes('aquisicao') || utz.includes('quit_terceiro') || transf);
-  document.getElementById('sec_cons_tit').textContent = (modo==='imovel' && transf) ? 'Novo titular (novo consorciado)' : 'Consorciado';
+  const vTransf = modo==='veiculo' && (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
+  document.getElementById('sec_cons_tit').textContent = ((modo==='imovel' && transf) || vTransf) ? 'Novo titular (novo consorciado)' : 'Consorciado';
+  document.getElementById('v_vendpj_lbl').textContent = vTransf ? 'Atual titular é Pessoa Jurídica' : 'Vendedor é Pessoa Jurídica';
+  { const rh = document.getElementById('v_regras_hint');
+    if(!rh.dataset.orig) rh.dataset.orig = rh.textContent;
+    rh.textContent = vTransf ? 'Regras internas do bem na transferência (não vão no checklist): o veículo continua alienado à HS e é reavaliado pela HS (idade e valor FIPE; regras gerais do bem: sem sinistro, leilão ou remarcação); débitos quitados para a transferência no DETRAN. Se o veículo for trocado, o termo de ciência é o de SUBSTITUIÇÃO e o fluxo não está mapeado aqui. Devedor solidário: não mapeado. Condição 0km/usado não muda nada aqui.' : rh.dataset.orig; }
   document.getElementById('sec_vend_tit').textContent = transf ? 'Atual titular (cedente)' : 'Vendedores';
   document.getElementById('c_crnm_wrap').classList.toggle('hide', modo!=='imovel');
   document.getElementById('cj_crnm_wrap').classList.toggle('hide', modo!=='imovel');
@@ -932,6 +938,9 @@ function onFormChange(){
       h = 'Reembolso: compra com data posterior à contemplação e cota em nome do cliente. O consorciado paga o vendedor (antes ou durante o processo) e o crédito é liberado a ele só com a transferência concluída no DETRAN.';
       if(vBem==='agricola'||vBem==='nautico') h += ' ⚠ Reembolso de agrícola/náutico não está mapeado — confirmar com a HS (o checklist não gera).';
       else if(vCond==='novo') h += ' ⚠ Reembolso de 0km ainda não confirmado com a HS — validar antes de enviar.';
+    } else if(vUtz==='transf_bem'){
+      h = 'Transferência com bem entregue: o atual titular vira vendedor e o novo titular vira consorciado, sem pagamento. Parcelas em dia; termo de cessão de cada cota + Termo de Ciência da cota maior (GDI → TRANSFERENCIA COTA CONTEMPLADA); tudo junto para análise: termos sem assinatura a transferencias@hsconsorcio.com.br + documentos da transferência e da compra e venda; taxa de 1% do bem de referência atual; vistoria digital; no final, gravame em nome do novo titular e transferência no DETRAN. Conferir antes: débitos do veículo (multas, IPVA, licenciamento) e veículo dentro do limite de anos (é reavaliado).';
+      if(vBem==='agricola'||vBem==='nautico') h += ' ⚠ Transferência de agrícola/náutico não está mapeada — confirmar com a HS (o checklist não gera).';
     }
     document.getElementById('v_utz_hint').textContent = h;
   }
@@ -1106,6 +1115,7 @@ const T = {
   bancariosReemb: ['Dados bancários','Foto do cartão, print da conta ou talão de cheque constando: nome, banco, agência e número da conta. A conta deve estar em nome do consorciado — o reembolso é pago a ele.'],
   crnm: ['CRNM (Carteira de Registro Nacional Migratório)','Dentro da validade. Enviar desmaterializada (autenticada digitalmente em Tabelionato), frente e verso. Se tiver CNH brasileira, pode enviar a CNH digital no lugar.'],
   dadosNovoTitular: ['Dados do novo titular (termo de transferência)','Informar telefone, e-mail, profissão, renda mensal, cidade de nascimento e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
+  dadosNovoTitularVeic: ['Dados do novo titular (termo de transferência)','Informar telefone, e-mail, profissão, renda mensal, cidade de nascimento e endereço completo com CEP. O regime de bens e a data do casamento ou da união são tirados da certidão ou da escritura enviada.'],
   dadosAtualTitular: ['Dados do atual titular (termo de transferência)','Informar telefone, e-mail, profissão e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
 };
 /* Transferência com bem entregue: troca a CNH pela CRNM (estrangeiro residente) e os "Dados pessoais" pelos dados do termo */
@@ -1116,7 +1126,8 @@ function ajustaDocsTransf(lista, o){
     return d;
   });
 }
-function slideComoFunciona(papel){
+function slideComoFunciona(papel, modo){
+  if(modo==='veiculo') return slideComoFuncionaVeic(papel);
   const parte = papel==='novo'
     ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O imóvel continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.</p>'
     : '<p contenteditable="true">Você transfere a cota e o imóvel ao novo titular. Como o crédito já foi utilizado, não há pagamento pela administradora neste processo.</p><p contenteditable="true">Importante: todas as parcelas precisam estar em dia. Com parcela em atraso, a administradora não inicia a transferência.</p>';
@@ -1129,6 +1140,23 @@ function slideComoFunciona(papel){
       <p contenteditable="true">3. Processo de compra e venda do imóvel, com vistoria, contrato e registro no Registro de Imóveis, sem pagamento ao vendedor.</p>
       ${parte}
       <p contenteditable="true">Alguns documentos têm validade curta (comprovante de residência, documentos de renda e matrícula). Se vencerem durante a transferência, pediremos somente a versão atualizada deles.</p>
+    </div>
+  </div>`;
+}
+/* Transferência com bem entregue — veículo (e-mail Transferências HS 24/11/2026 + respostas da HS trazidas pelo Fhellype em 04/12/2026) */
+function slideComoFuncionaVeic(papel){
+  const parte = papel==='novo'
+    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O veículo continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.</p>'
+    : '<p contenteditable="true">Você transfere a cota e o veículo ao novo titular. Como o crédito já foi utilizado, não há pagamento pela administradora neste processo.</p><p contenteditable="true">Importante: todas as parcelas precisam estar em dia. Com parcela em atraso, a administradora não inicia a transferência. Os débitos do veículo (multas, IPVA e licenciamento) também precisam estar quitados para a transferência no DETRAN.</p>';
+  return `<div class="slide">
+    <h3 class="titulo" contenteditable="true">Como funciona a transferência</h3>
+    <div class="obsbox">
+      <h4>📋 Etapas</h4>
+      <p contenteditable="true">1. Termos de transferência e de ciência: emitidos pela Redecon e enviados pela administradora para a assinatura digital do atual e do novo titular, junto com a taxa de transferência.</p>
+      <p contenteditable="true">2. Análise do cadastro do novo titular e vistoria digital do veículo.</p>
+      <p contenteditable="true">3. Aprovado o cadastro: contrato de alienação e Termo de Opção para assinatura digital, gravame em nome do novo titular e transferência do veículo no DETRAN. Não há pagamento ao atual titular.</p>
+      ${parte}
+      ${papel==='novo' ? '<p contenteditable="true">Alguns documentos têm validade curta (comprovante de residência e documentos de renda). Se vencerem durante a transferência, pediremos somente a versão atualizada deles.</p>' : ''}
     </div>
   </div>`;
 }
@@ -1252,6 +1280,29 @@ function veicCustas(bem, cond){
     c.push(['Emplacamento','Taxa paga pelo consorciado para o emplacamento do veículo 0km.']);
   }
   return c;
+}
+function veicCustasTransf(){
+  return [
+    ['Taxa de transferência','1% do valor do bem de referência atual da cota, lançada pela administradora. Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).'],
+    ['Gravame','Taxa cobrada pelo DETRAN e pelos sistemas de registro (GECOV-NEXXUS e CETIP/B3) para registrar a alienação fiduciária do veículo em seu nome. Paga por boleto após a aprovação do cadastro. Varia de acordo com cada estado.'],
+    ['Vistoria digital do veículo','Valor de R$ 50,00 para veículos leves e de R$ 100,00 para demais veículos, no mesmo boleto do gravame.'],
+    ['Transferência no DETRAN','Taxa paga pelo novo titular para a transferência do veículo para o seu nome.'],
+  ];
+}
+const VEIC_DOCS_TRANSF = [
+  ['CRLV digital','Arquivo exportado do aplicativo (não pode ser foto).'],
+  ['Fotos do veículo','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
+  ['Valor da negociação','Informar o valor de compra e venda combinado entre as partes, que será preenchido no documento de transferência do veículo.'],
+  ['Débitos do veículo','Multas, IPVA e licenciamento precisam estar quitados para a transferência no DETRAN.'],
+  ['Procuração','Caso o veículo tenha procuração, encaminhar uma cópia desmaterializada (autenticada digitalmente).'],
+];
+function veicInfoTransf(){
+  return [
+    ['Sem pagamento','O crédito da cota já foi utilizado. Neste processo não há pagamento da administradora ao atual titular.'],
+    ['Vistoria digital','O link da vistoria é enviado por SMS e WhatsApp ao telefone informado. Basta acessar e tirar as fotos conforme indicado.'],
+    ['Documento do veículo (ATPV)','Será solicitado no final, após a aprovação, preenchido em nome do novo titular, com as assinaturas reconhecidas por autenticidade ou assinatura digital em PDF.'],
+    ['Gravame e transferência','Com o cadastro aprovado, o gravame é incluído em nome do novo titular e o veículo fica liberado para a transferência no DETRAN. Concluída a transferência, a administradora finaliza o processo.'],
+  ];
 }
 /* Reembolso de aquisição (veículo) — regra HS: e-mail Contemplação de Veículos 08/10/2026 + confirmação interna 09/10/2026.
    0km: ainda não confirmado com a HS (aviso no formulário). Agrícola/náutico: não mapeado, não gera. */
@@ -1932,7 +1983,7 @@ function termoGravarPrefill(silencioso){
     }
   }
   /* telefone, e-mail, profissão e conta anotados na conferência (cards "Dados ...") */
-  const DP = /^dados (pessoais|do vendedor|do procurador)/, DB = /^dados bancarios/;
+  const DP = /^dados (pessoais|do vendedor|do procurador|do novo titular|do atual titular)/, DB = /^dados bancarios/;
   const doConf = (pref, nome, i) => {
     const x = confDadosDe(DP, nome); if(!x) return;
     if(x.tel) d[pref+'.tel'+i] = x.tel; if(x.email) d[pref+'.email'+i] = x.email; if(x.prof) d[pref+'.prof'+i] = x.prof;
@@ -1972,7 +2023,7 @@ window.addEventListener('resize', termoAjustarAltura);
    Passa o que o processo já tem: consorciado, fiador (devedor solidário) e cônjuge, procurador, placa, e o que foi
    anotado na conferência dos cards "Dados ..." (telefone, e-mail, banco, agência, conta, sócio administrador).
    Chave temporária, apagada ao ler. Nome e CPF/CNPJ do vendedor de veículo não ficam no checklist: digitar lá. */
-function dcompDisponivel(){ return (chipVals('emissao')[0]||'completo')!=='avulso' && (chipVals('modo')[0]||'imovel')==='veiculo'; }
+function dcompDisponivel(){ return (chipVals('emissao')[0]||'completo')!=='avulso' && (chipVals('modo')[0]||'imovel')==='veiculo' && !((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'); }   /* transferência com bem entregue: sem favorecido (não há pagamento) */
 function dcompMostrarAba(){ document.querySelector('nav.tabs button[data-t=dcomp]').classList.remove('hide'); }
 function dcompCarregar(recarregar){
   const fr = document.getElementById('dcomp_frame');
@@ -2010,8 +2061,8 @@ function dcompGravarPrefill(silencioso){
   const reemb = (chipVals('v_utz')[0]||'aquisicao')==='reembolso';
   const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
   const cNome = pj ? g('pj_nome').value.trim() : (g('c_nome').value.trim() || g('p_nome').value.trim());
-  const cDados = confDadosDe(pj ? /^dados da empresa/ : /^dados pessoais/, cNome) || {};
-  const vDados = confDadosSemPessoa(/^dados do vendedor/) || {};
+  const cDados = confDadosDe(pj ? /^dados da empresa/ : /^dados (pessoais|do novo titular)/, cNome) || {};
+  const vDados = confDadosSemPessoa(/^dados do (vendedor|atual titular)/) || {};
   const vBanco = confDadosSemPessoa(/^dados bancarios/) || null;
   const temProc = g('v_temproc').checked, pNome = (g('v_procnome').value || '').trim();
   const pDados = (pNome && confDadosDe(/^dados do procurador/, pNome)) || confDadosSemPessoa(/^dados do procurador/) || {};
@@ -2067,7 +2118,7 @@ function dpsGravarPrefill(silencioso){
   const p = pes(d.nome);
   if(p.nome && (p.nome.length > (d.nome || '').length)) d.nome = p.nome;
   d.cpf = p.cpf || ''; d.nasc = p.nasc || '';
-  const dc = confDadosDe(/^dados pessoais/, d.nome);   /* anotado na conferência */
+  const dc = confDadosDe(/^dados (pessoais|do novo titular)/, d.nome);   /* anotado na conferência */
   if(dc){ if(dc.email) d.email = dc.email; const t = (dc.tel||'').replace(/\D/g,''); if(t.length===11) d.cel = dc.tel; else if(t.length===10) d.tel = dc.tel; }
   Object.keys(d).forEach(k => { if(!d[k]) delete d[k]; });
   try{ localStorage.setItem('redecon_dps_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d})); }
@@ -2338,26 +2389,33 @@ function gerarVeiculo(){
   const credTxt = (dataC||valorC) ? `Crédito${dataC?' em '+dataC:''}${valorC?' — '+MoedaBR.rs(valorC):''}` : '';
   const creditoLinha = [gcTxt, credTxt].filter(Boolean).join(' · ');
   const reemb = (chipVals('v_utz')[0]||'aquisicao')==='reembolso';
+  const transf = (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
   if(reemb && (bem==='agricola'||bem==='nautico')){ alert('Reembolso de '+BEM_LABEL[bem]+' ainda não está mapeado com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos e a forma de pagamento antes.'); return; }
-  const titulo = (reemb?'Reembolso de aquisição de ':'Aquisição de ')+BEM_LABEL[bem];
+  if(transf && document.querySelectorAll('#devs .subcard').length){ alert('Transferência com bem entregue com devedor solidário ainda não está mapeada com a HS — o checklist não gera esse caso.\n\nConfirme com a HS antes.'); return; }
+  if(transf && (bem==='agricola'||bem==='nautico')){ alert('Transferência com bem entregue de '+BEM_LABEL[bem]+' ainda não está mapeada com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos antes.'); return; }
+  const titulo = transf ? 'Transferência com bem entregue — '+BEM_LABEL[bem] : (reemb?'Reembolso de aquisição de ':'Aquisição de ')+BEM_LABEL[bem];
+  const dadosTransf = d => (transf && d===T.dados) ? T.dadosNovoTitularVeic : d;   /* novo titular: dados do termo no lugar de "Dados pessoais" */
 
   let html = '';
 
   /* ---------- BLOCO CONSORCIADO ---------- */
   html += '<div class="bl" id="bl_cons">';
-  html += slideCapa('Orientação para uso de crédito', titulo, nomeCapa, 'Consorciado', creditoLinha);
+  html += transf ? slideCapa('Transferência de cota contemplada', titulo, nomeCapa, 'Novo titular', creditoLinha)
+                 : slideCapa('Orientação para uso de crédito', titulo, nomeCapa, 'Consorciado', creditoLinha);
+  if(transf) html += slideComoFunciona('novo', 'veiculo');
 
   const cTipo = chipVals('c_tipo')[0]||'pf';
   if(cTipo==='pf'){
     const cNome = document.getElementById('c_nome').value.trim() || nomeCapa;
     const ec = document.getElementById('c_ec').value;
-    const cardsC = docsPessoaisVeic(ec, {dps:true, bancarios:reemb}).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
+    const cardsC = docsPessoaisVeic(ec, {dps:true, bancarios:reemb}).map(dadosTransf).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
     const temCj = (ec==='casado'||ec==='solteiro_ue');
     const cjNome = temCj ? (document.getElementById('cj_nome').value.trim()||'[Cônjuge]') : '';
     if(temCj){
       if(ec==='casado') cardsC.push({t:T.casamento[0], d:T.casamento[1], pessoa:cjNome});
       cardsC.push({t:T.cnh[0], d:T.cnh[1], pessoa:cjNome});
-      cardsC.push({t:T.dados[0], d:T.dados[1], pessoa:cjNome});
+      const cjD = dadosTransf(T.dados);
+      cardsC.push({t:cjD[0], d:cjD[1], pessoa:cjNome});
     }
     html += slideCards('Documentos pessoais', temCj ? cNome+' e '+cjNome : cNome, cardsC);
 
@@ -2382,7 +2440,8 @@ function gerarVeiculo(){
     cardsE.push({t:'Certidão simplificada da Junta Comercial', d:'Atualizada — validade de 30 dias.', pessoa:pjNome});
     cardsE.push({t:'Contrato Social ou Consolidação', d:'Com as alterações posteriores, se houver. Via eletrônica ou desmaterializada.', pessoa:pjNome});
     if(reemb) cardsE.push({t:T.bancarios[0], d:'Foto do cartão, print da conta ou talão de cheque constando: nome da empresa, banco, agência e nº da conta. A conta deve estar em nome da empresa consorciada — o reembolso é pago a ela.', pessoa:pjNome});
-    cardsE.push({t:'Dados da empresa', d:'Informar telefone e e-mail da PJ.', pessoa:pjNome});
+    cardsE.push(transf ? {t:'Dados da empresa (termo de transferência)', d:'Informar CNPJ, faturamento médio mensal, telefone e e-mail da empresa (diferente do e-mail pessoal dos sócios).', pessoa:pjNome}
+                       : {t:'Dados da empresa', d:'Informar telefone e e-mail da PJ.', pessoa:pjNome});
     html += slideCards('Documentos da empresa', pjNome + ' — empresa com no mínimo 1 ano de abertura', cardsE);
     if(!temDevedorSolidario()) html += slideCards('Comprovação de renda da empresa', pjNome, PJ_RENDA[document.getElementById('pj_regime').value].map(d=>({t:d[0],d:d[1],pessoa:pjNome})));
     const socios = [...document.querySelectorAll('#pj_socios .subcard')].filter(s=>!ehDevedorOuConjuge(s.querySelector('.f_nome').value));
@@ -2390,26 +2449,35 @@ function gerarVeiculo(){
       const cardsS = [];
       socios.forEach(s=>{
         const n = s.querySelector('.f_nome').value.trim()||'[Sócio]';
-        docsPessoaisVeic(s.querySelector('.f_ec').value, {}).forEach(d=>cardsS.push({t:d[0],d:d[1],pessoa:'Sócio: '+n}));
+        docsPessoaisVeic(s.querySelector('.f_ec').value, {}).map(dadosTransf).forEach(d=>cardsS.push({t:d[0],d:d[1],pessoa:'Sócio: '+n}));
       });
       html += slideCards('Documentos pessoais dos sócios', '', cardsS);
     }
   }
 
-  html += slideCustas(veicCustas(bem, cond));
-  html += slideResumoFin('veiculo', false, temDevedorSolidario());
+  html += slideCustas(transf ? veicCustasTransf() : veicCustas(bem, cond));
+  html += slideResumoFin('veiculo', transf, temDevedorSolidario());   /* transferência: crédito já usado, só a renda */
   html += slideFinal();
   html += '</div>';
 
   /* ---------- BLOCOS DOS DEVEDORES SOLIDÁRIOS (um PDF por devedor, sem DPS) ---------- */
   [...document.querySelectorAll('#devs .subcard')].forEach((dv,i)=>{ html += devBloco(dv, i, 'veiculo', titulo, creditoLinha); });
 
-  /* ---------- BLOCO VEÍCULO E VENDEDOR ---------- */
+  /* ---------- BLOCO VEÍCULO E VENDEDOR (na transferência: atual titular e veículo) ---------- */
   html += '<div class="bl" id="bl_vend">';
-  html += slideCapa('Orientação para uso de crédito', titulo, 'Veículo e vendedor', cond==='novo'?'Fornecedor':'', '');
+  html += transf ? slideCapa('Transferência de cota contemplada', titulo, 'Atual titular e veículo', 'Atual titular', creditoLinha)
+                 : slideCapa('Orientação para uso de crédito', titulo, 'Veículo e vendedor', cond==='novo'?'Fornecedor':'', '');
+  if(transf) html += slideComoFunciona('atual', 'veiculo');
   const vId = document.getElementById('v_id').value.trim();
-  let docs = (reemb ? veicDocsReembolso(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
-  if(document.getElementById('v_vendpj').checked){
+  let docs = (transf ? VEIC_DOCS_TRANSF : reemb ? veicDocsReembolso(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
+  if(transf){
+    /* atual titular: só os dados para atualizar o cadastro, sem documentos pessoais, renda ou dados bancários (HS, 04/12/2026) */
+    const pj = document.getElementById('v_vendpj').checked;
+    docs.unshift(pj
+      ? {t:'Dados da empresa (termo de transferência)', d:'Informar telefone e e-mail da empresa e endereço completo com CEP. Informar também o nome completo, o CPF, o e-mail e o telefone (com WhatsApp) do sócio administrador, que receberá o link da vistoria digital e as assinaturas.'}
+      : {t:'Dados do atual titular (termo de transferência)', d:'Informar telefone (com WhatsApp, para o link da vistoria digital), e-mail, profissão e endereço completo com CEP. Se casado(a) ou em união estável, informar também o regime de bens, a data do casamento e o e-mail do cônjuge.'});
+  }
+  if(!transf && document.getElementById('v_vendpj').checked){
     docs.forEach(c=>{ if(c.t==='Dados do vendedor') c.d += '\nComo o vendedor é Pessoa Jurídica, informar também o nome completo e o CPF do sócio administrador.'; });
   }
   if(document.getElementById('v_temproc').checked){
@@ -2417,10 +2485,11 @@ function gerarVeiculo(){
     docs = docs.filter(c=>c.t!=='Procuração');
     docs.push({t:'Procuração', d:'Cópia desmaterializada (autenticada digitalmente). Os poderes da procuração serão analisados pela administradora.', pessoa:pN});
     docs.push({t:'CNH digital', d:T.cnh[1], pessoa:pN});
-    docs.push({t:'Dados do procurador', d:reemb ? 'Informar telefone (com WhatsApp) e e-mail.' : 'Informar telefone (com WhatsApp) e e-mail. O pagamento será realizado ao proprietário do veículo.', pessoa:pN});
+    docs.push({t:'Dados do procurador', d:(reemb||transf) ? 'Informar telefone (com WhatsApp) e e-mail.' : 'Informar telefone (com WhatsApp) e e-mail. O pagamento será realizado ao proprietário do veículo.', pessoa:pN});
   }
-  html += slideCards(reemb ? 'Documentos do veículo — reembolso' : 'Documentos do veículo e vendedor', vId, docs);
-  html += reemb ? slideCustas(veicPagamentoReembolso(cond), 'Informações do processo', 'O reembolso ao consorciado somente será realizado mediante:')
+  html += slideCards(transf ? 'Atual titular e documentos do veículo' : reemb ? 'Documentos do veículo — reembolso' : 'Documentos do veículo e vendedor', vId, docs);
+  html += transf ? slideCustas(veicInfoTransf(), 'Informações do processo', 'Como funciona a parte do veículo:')
+        : reemb ? slideCustas(veicPagamentoReembolso(cond), 'Informações do processo', 'O reembolso ao consorciado somente será realizado mediante:')
                 : slideCustas(veicPagamento(bem, cond), 'Informações do processo', 'O pagamento ao vendedor somente será realizado mediante:');
   html += slideFinal();
   html += '</div>';
@@ -2428,9 +2497,9 @@ function gerarVeiculo(){
   /* barra de emissão */
   let bar = '<div class="printbar no-print">';
   bar += `<button class="btn btn-light" onclick="selTodas(true)">\u2713 Incluir todas</button><button class="btn btn-light" onclick="selTodas(false)">\u2715 Excluir todas</button>`;
-  bar += barraPDFs(nomeCapa, ['PDF do veículo e vendedor','Veiculo e vendedor']);
+  bar += barraPDFs(nomeCapa, transf ? ['PDF do atual titular e veículo','Atual titular e veiculo'] : ['PDF do veículo e vendedor','Veiculo e vendedor']);
   bar += `<button class="btn btn-light" onclick="criarProcessoNoAcompanhamento('veiculo', this)">🗂️ Criar processo no acompanhamento</button>`;
-  bar += `<button class="btn btn-light" onclick="abrirDadosComp()">📋 Dados complementares (HS)</button>`;
+  if(!transf) bar += `<button class="btn btn-light" onclick="abrirDadosComp()">📋 Dados complementares (HS)</button>`;
   if(dpsDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDPS()">🛡️ Gerar DPS</button>`;
   bar += '</div>';
   html = bar + html;
@@ -2914,7 +2983,7 @@ function procRender(){
   const item = n=>{
     const o=all[n], veic = o.modo==='veiculo';
     const tipo = o.emissao==='avulso' ? 'Checklist avulso'
-      : veic ? ((o.v&&o.v.utz)==='reembolso' ? 'Reembolso de aquisição' : 'Aquisição')
+      : veic ? ((o.v&&o.v.utz)==='reembolso' ? 'Reembolso de aquisição' : (o.v&&o.v.utz)==='transf_bem' ? 'Transferência com bem entregue' : 'Aquisição')
       : ((o.p&&o.p.utz&&o.p.utz.length) ? o.p.utz.map(u=>UTZ_LABEL[u]||u).join(' + ') : '');
     const info=[tipo, o._salvoEm?('salvo em '+o._salvoEm):''].filter(Boolean).join(' · ');
     const atual = n===PROC_ATUAL ? ' <span style="color:var(--coral);font-weight:700">(aberto)</span>' : '';
@@ -2943,7 +3012,8 @@ function gerarPerguntas(){
   const temDevSolidario = document.querySelectorAll('#devs .subcard').length > 0;
   /* Bloco 1 — consorciado */
   let b1;
-  if(modo==='veiculo' && temDevSolidario){
+  const vTransfP = modo==='veiculo' && (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
+  if(modo==='veiculo' && temDevSolidario && !vTransfP){
     b1 = `*📌 CLIENTE E CÔNJUGE*
 Para darmos andamento no processo, preciso das informações abaixo, por gentileza 😊
 
@@ -3000,8 +3070,8 @@ Qual a sua fonte de renda? (CLT, funcionário público, empresário, autônomo, 
 Se empresário: a empresa é Simples Nacional, MEI ou outro regime?
 
 3️⃣ *Estado civil*
-Você é solteiro(a), casado(a), divorciado(a) ou viúvo(a)?
-• Se casado(a): qual o regime de bens? _(consta na certidão de casamento)_
+Você é solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
+• Se casado(a): qual o regime de bens? _(consta na certidão de casamento)_`}
 • Se solteiro(a), divorciado(a) ou viúvo(a): vive em união estável?
 
 4️⃣ *Renda do cônjuge*
@@ -3013,6 +3083,13 @@ _A renda do casal pode ser somada na análise._`;
 5️⃣ *Sobre a negociação*
 • Qual o valor do imóvel?
 • Você possui parentesco com os vendedores (pai/filho ou avô/neto)?`;
+  } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
+    /* transferência com bem entregue: só o que define o checklist; telefone, e-mail e demais dados vão no card do checklist (não perguntar duas vezes) */
+    b1 += `
+
+5️⃣ *Sobre a transferência*
+• A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
+• Você tem parentesco com o atual titular (cônjuge, pai ou filho) ou a empresa é dos mesmos sócios? _Nesses casos pode haver isenção da taxa de transferência._`;
   } else {
     b1 += `
 
@@ -3055,6 +3132,12 @@ ${linhasEC.join('\n')}
       b2 += `
 • O imóvel é produto de venda do CNPJ (ativo circulante) ou faz parte do capital social da empresa (ativo imobilizado)?`;
     }
+  } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
+    b2 = `*Sobre o atual titular e o veículo* 🚗
+• O atual titular é pessoa física ou jurídica?
+• O veículo continua o mesmo (não vai ser trocado por outro)?
+• O veículo tem multas, IPVA ou licenciamento em aberto?
+• O veículo teve algum sinistro depois da compra?`;
   } else {
     b2 = `*Sobre o veículo e o vendedor* 🚗
 • O veículo está quitado? (não pode ter alienação fiduciária)
@@ -3158,6 +3241,12 @@ function atualizarMensagensEnvio(modo){
     }
     /* 5) Junto ao Termo de Opção -- imóvel com Aquisição: quem assina sai do processo */
     if(utz.includes('aquisicao') || transf) msgs.push({ titulo: '📝 Junto ao Termo de Opção', texto: msgTermoOpcao() });   /* transferência com bem entregue também tem Termo de Opção (Fhellype 30/11/2026) */
+  } else if(modo==='veiculo' && (chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
+    const vId = document.getElementById('v_id').value.trim();
+    msgs.push({
+      titulo: '📄 Junto ao PDF do atual titular e do veículo',
+      texto: 'Segue em anexo o PDF com as orientações e documentos necessários do atual titular da cota e do veículo'+(vId?' ('+vId+')':'')+'. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: os débitos do veículo (multas, IPVA e licenciamento) precisam estar quitados para a transferência no DETRAN. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+    });
   } else if(modo==='veiculo'){
     const vId = document.getElementById('v_id').value.trim();
     msgs.push({
@@ -3296,7 +3385,8 @@ function devBloco(dv, i, modo, tituloCapa, creditoLinha){
 function barraPDFs(nomeCapa, vendBtn){
   const devs = [...document.querySelectorAll('#devs .subcard')];
   if(!devs.length && !vendBtn) return `<button class="btn btn-coral" onclick="printBloco('tudo','${nomeArq(nomeCapa)}')">🖨 Imprimir / Salvar PDF</button><button class="btn btn-light" onclick="partesAbrir('${nomeArq(nomeCapa)}')">📑 PDF por partes</button>`;
-  const rotCons = chipVals('p_utz').includes('transf_bem') && (chipVals('modo')[0]||'imovel')==='imovel' ? 'PDF do novo titular' : 'PDF do consorciado';
+  const modoB = chipVals('modo')[0]||'imovel';
+  const rotCons = (modoB==='imovel' ? chipVals('p_utz').includes('transf_bem') : (chipVals('v_utz')[0]||'aquisicao')==='transf_bem') ? 'PDF do novo titular' : 'PDF do consorciado';
   let b = `<button class="btn btn-coral" onclick="printBloco('cons','${nomeArq(nomeCapa)}')">🖨 ${rotCons}</button>`;
   devs.forEach((dv,i)=>{
     const n = nomeCapaDevedor(dv);
@@ -3387,7 +3477,8 @@ function criarProcessoNoAcompanhamento(modo, btnEl){
     }
   } else {
     tipo = 'Veículo';
-    subtipo = (chipVals('v_utz')[0]==='reembolso') ? 'Reembolso' : 'Compra';
+    const vu = chipVals('v_utz')[0];
+    subtipo = vu==='reembolso' ? 'Reembolso' : vu==='transf_bem' ? 'Transferência com bem entregue' : 'Compra';
   }
 
   const btn = btnEl || null;

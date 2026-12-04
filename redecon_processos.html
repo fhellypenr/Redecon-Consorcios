@@ -763,6 +763,26 @@ const ETAPAS_SUBST_GARANTIA_VEICULO=[
   {nome:'Transferência do consórcio',tipo:'unico',msg:'Boa tarde, [Nome]! Tudo certo?\nA HS confirmou a transferência do consórcio para o novo veículo. ✅\nO processo de substituição de garantia está encerrado.\nA Redecon segue à disposição para o que precisar. 🙌🏻'}
 ];
 
+/* Transferência com bem entregue (veículo): e-mail Transferências HS 24/11/2026 + respostas da HS trazidas pelo Fhellype em 04/12/2026.
+   Tudo vai junto para análise (termos sem assinatura + documentos da transferência + documentos de compra e venda); vistoria digital;
+   contrato de alienação e Termo de Opção no final, pela D4Sign; gravame em nome do novo titular, transferência no DETRAN e liberação do anterior. Sem pagamento. */
+const ETAPAS_TRANSF_BEM_VEICULO=[
+  {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
+  {nome:'Termos emitidos (GDI) + DPS',tipo:'intervalo',msg:'Olá, [Nome]!\n\nRecebemos os documentos. ✅\n\nSegue em anexo a [Declaração de Saúde / documento do seguro da empresa] para assinatura digital pelo GOV.BR ou ICP-Brasil. Assim que assinar, nos envie o arquivo para encaminharmos o processo à análise da administradora.'},
+  {nome:'Processo em análise',tipo:'unico',msg:'Olá, [Nome]!\n\nOs termos e os documentos da transferência foram encaminhados à administradora. ✅\n\nEm breve o atual e o novo titular vão receber por e-mail o link para a assinatura digital. Assim que chegar, te orientamos!'},
+  {nome:'Termos assinados (D4Sign)',tipo:'intervalo',msg:'Olá, [Nome]! Tudo bem?\n\nOs termos da transferência foram enviados para o e-mail do atual e do novo titular (D4Sign). Os dois precisam assinar. 📄\n\nTenha em mãos o documento com foto: o sistema pede a foto do documento e uma selfie. Assim que concluírem, nos avisem para conferirmos.'},
+  {nome:'Taxa de transferência',tipo:'unico',msg:'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+  {nome:'Análise de cadastro + seguro',tipo:'intervalo',msg:'Olá, [Nome]!\n\nOs termos foram assinados e o cadastro do novo titular está em análise pela administradora, junto com o seguro de vida.\n\nAssim que tivermos retorno, te avisamos!'},
+  {nome:'Envio link vistoria digital',tipo:'unico',msg:'Olá, [Nome]!\n\nAgora precisamos realizar a vistoria digital do veículo. 📸\n\nO link foi enviado por SMS e WhatsApp para o celular de [Nome do atual titular]. É só acessar e tirar as fotos conforme solicitado.\n\nNos avise quando a vistoria estiver concluída. ✅'},
+  {nome:'Vistoria digital realizada',tipo:'unico',msg:''},
+  {nome:'Aprovação',tipo:'unico',msg:'Bom dia, [Nome]!\n\nA transferência foi aprovada! 🙌🏻\n\nA administradora está preparando o contrato. Em breve encaminhamos as orientações para a assinatura e as taxas do veículo.'},
+  {nome:'Assinatura + Docs',tipo:'intervalo',msg:'Olá, [Nome]! Tudo bem?\n\nPara concluirmos a transferência, precisamos de algumas providências:\n\nASSINATURA DIGITAL\n[Nome do novo titular] receberá via D4Sign o Contrato de Alienação e o Termo de Opção.\n[Nome do atual titular] receberá via D4Sign o Termo de Opção.\nTodos devem acessar e assinar os links recebidos.\n\nTAXAS\nO boleto do gravame e da vistoria foi enviado por e-mail. O pagamento é obrigatório para dar continuidade.\n\nDOCUMENTO DO VEÍCULO\nATPV em nome de [Nome do novo titular], com as duas assinaturas reconhecidas por autenticidade (ou com assinatura digital em PDF).\n\nAguarde nossa autorização para fazer a transferência no DETRAN.'},
+  {nome:'Envio docs p/ inclusão gravame',tipo:'unico',msg:'Olá, [Nome]!\n\nRecebemos os documentos e o comprovante das taxas. ✅\n\nJá encaminhamos à administradora para a inclusão do gravame em nome do novo titular. Assim que for concluído, te avisamos!'},
+  {nome:'Inclusão gravame',tipo:'unico',msg:'Olá, [Nome]!\n\nO gravame foi incluído em nome de [Nome do novo titular]. ✅\n\nO veículo está liberado para a transferência no DETRAN. Assim que estiver concluída, nos envie o CRLV digital em nome do novo titular.'},
+  {nome:'Transferência no DETRAN',tipo:'unico',msg:''},
+  {nome:'Transferência concluída',tipo:'unico',msg:'Boa tarde, [Nome]! Tudo certo?\n\nA transferência foi concluída: a cota e o veículo agora estão em nome de [Nome do novo titular]. ✅\n\nFoi um prazer acompanhar esse processo. Seguimos à disposição para o que precisar! 😊'}
+];
+
 function today(){const d=new Date();return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()}
 function pad(n){return n<10?'0'+n:n}
 function parseDMY(s){if(!s||!s.includes('/'))return null;const p=s.split('/');if(p.length!==3)return null;return new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]),12,0,0)}
@@ -1001,6 +1021,7 @@ function _templateBase(tipo, subtipo){
     return subtipo==='Quitação de financiamento + compra' ? ETAPAS_QUITACAO_COMPRA : ETAPAS_IMOVEL;
   }
   if(subtipo==='Reembolso') return ETAPAS_REEMBOLSO_VEICULO;
+  if(subtipo==='Transferência com bem entregue') return ETAPAS_TRANSF_BEM_VEICULO;
   return subtipo==='Substituição de garantia' ? ETAPAS_SUBST_GARANTIA_VEICULO : ETAPAS_VEICULO;
 }
 function obterTemplate(tipo, subtipo){
@@ -1457,6 +1478,8 @@ function kbFaseDoNome(tipo,nome){
     return null;
   }
   if(/pgto credito|pagamento|transferencia do consorcio/.test(n)) return 'pgto';
+  if(/^termos emitidos/.test(n)) return 'docs';
+  if(/^termos assinados|^taxa de transferencia$/.test(n)) return 'analise';   /* transferência com bem entregue: já enviada à análise */
   if(/gravame/.test(n)) return 'gravame';
   if(/comite|analise|triagem|vistoria|parecer/.test(n)) return 'analise';
   if(/aprova|assinatura|docs|contrato/.test(n)) return 'contrato';
@@ -1479,6 +1502,9 @@ function kbBola(et,iniciada){
   }
   const n=kbNorm(et.nome);
   if(/^(processo em analise)$/.test(n)||/^envio /.test(n)) return 'redecon';
+  if(/^termos emitidos/.test(n)) return iniciada?'cliente':'redecon';   /* em andamento: o cliente assina a DPS */
+  if(/^termos assinados/.test(n)) return iniciada?'cliente':'hs';
+  if(/^taxa de transferencia$|^transferencia no detran$/.test(n)) return 'cliente';   /* etapas de data única: quem age é o cliente (paga a taxa / transfere no DETRAN) */
   if(/vistoria (digital )?realizada/.test(n)) return 'cliente';
   if(/taxa vistoria|itbi|emolumento/.test(n)) return 'cliente';
   if(/checklist|assinatura|^certificados digitais$/.test(n)) return iniciada?'cliente':'redecon';
