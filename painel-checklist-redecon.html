@@ -64,9 +64,14 @@
   .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:4px 0}
   .switch input{width:17px;height:17px;accent-color:var(--coral);cursor:pointer}
   .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+  .tipobar{padding:14px 22px 0}
+  .tipobar .sec{margin-bottom:0;background:#fff}
+  @media(max-width:600px){.tipobar{padding:10px 10px 0}}
   .hint-box{background:#f4f6fa;border-left:3px solid var(--navy,#1e3460);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.55;color:#333;text-align:left}
   .hint-box .hb-t{display:block;font-weight:800;color:var(--navy,#1e3460);margin:10px 0 3px}
   .hint-box .hb-t:first-child{margin-top:0}
+  .hint-box summary.hb-t{cursor:pointer;margin:0;display:list-item}
+  .hint-box[open] summary.hb-t{margin-bottom:6px}
   .hint-box p{margin:0}
   .hint-box ul,.hint-box ol{margin:0;padding-left:18px}
   .hint-box li{margin:3px 0}
@@ -375,6 +380,55 @@
     <button class="btn btn-coral" onclick="window.print()">Imprimir / PDF</button>
   </div>
 </nav>
+<!-- ============================================================ TIPO DE PROCESSO (vale para todas as abas) -->
+<div id="tipoBar" class="tipobar no-print">
+  <div class="sec" id="sec_tipo">
+    <h2><span class="dot"></span>Tipo de processo — escolha primeiro</h2>
+    <div class="body">
+      <div class="chips" id="modo">
+        <span class="chip on" data-v="imovel">🏠 Imóvel</span>
+        <span class="chip" data-v="veiculo">🚗 Veículo</span>
+      </div>
+      <div class="field" id="p_utz_wrap" style="margin-top:12px">
+        <label>Utilização do crédito (pode combinar)</label>
+        <div class="chips" id="p_utz">
+          <span class="chip" data-v="aquisicao">Aquisição</span>
+          <span class="chip" data-v="construcao">Construção</span>
+          <span class="chip" data-v="ampliacao">Ampliação</span>
+          <span class="chip" data-v="reforma">Reforma</span>
+          <span class="chip" data-v="quit_propria">Quitação (própria titularidade)</span>
+          <span class="chip" data-v="quit_terceiro">Quitação de financiamento de terceiro</span>
+          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+        </div>
+        <div class="hint" id="hint_utz"></div>
+      </div>
+      <div class="field hide" id="v_cond_wrap" style="margin-top:12px">
+        <label>Utilização do crédito</label>
+        <div class="chips" id="v_utz">
+          <span class="chip on" data-v="aquisicao">Aquisição</span>
+          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+        </div>
+        <div class="hint" id="v_utz_hint"></div>
+        <div id="v_cond_box" style="margin-top:12px">
+          <label>Condição do veículo</label>
+          <div class="chips" id="v_cond">
+            <span class="chip on" data-v="usado">Seminovo / Usado</span>
+            <span class="chip" data-v="novo">0km / Novo</span>
+          </div>
+          <div class="hint">Define a referência do valor mínimo: usado → saldo devedor · 0km → fundo comum.</div>
+        </div>
+      </div>
+      <div class="chips" id="emissao" style="margin-top:12px">
+        <span class="chip on" data-v="completo">Processo completo</span>
+        <span class="chip" data-v="avulso">Checklist avulso</span>
+      </div>
+      <div class="hint">Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.</div>
+    </div>
+  </div>
+</div>
+
 
 <div id="tab_proc" class="page hide">
   <div class="panelbox">
@@ -468,35 +522,6 @@
 <!-- ============================================================ FORM -->
 <div id="form">
 
-  <div class="sec">
-    <h2><span class="dot"></span>Tipo de processo</h2>
-    <div class="body">
-      <div class="chips" id="modo">
-        <span class="chip on" data-v="imovel">🏠 Imóvel</span>
-        <span class="chip" data-v="veiculo">🚗 Veículo</span>
-      </div>
-      <div class="field hide" id="v_cond_wrap" style="margin-top:10px">
-        <label>Condição do veículo</label>
-        <div class="chips" id="v_cond">
-          <span class="chip on" data-v="usado">Seminovo / Usado</span>
-          <span class="chip" data-v="novo">0km / Novo</span>
-        </div>
-        <div class="hint">Define a referência do valor mínimo: usado → saldo devedor · 0km → fundo comum.</div>
-        <label style="margin-top:12px">Utilização do crédito</label>
-        <div class="chips" id="v_utz">
-          <span class="chip on" data-v="aquisicao">Aquisição</span>
-          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
-          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
-        </div>
-        <div class="hint" id="v_utz_hint"></div>
-      </div>
-      <div class="chips" id="emissao" style="margin-top:10px">
-        <span class="chip on" data-v="completo">Processo completo</span>
-        <span class="chip" data-v="avulso">Checklist avulso</span>
-      </div>
-      <div class="hint">Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.</div>
-    </div>
-  </div>
 
   <div class="sec hide" id="sec_avulso">
     <h2><span class="dot"></span>Checklist avulso</h2>
@@ -625,20 +650,6 @@
       <div class="inline">
         <div class="field" style="flex:1"><label>Crédito em (data)</label><input type="text" id="p_data" placeholder="Ex.: 06/07/2026"></div>
         <div class="field" style="flex:1"><label>Valor do crédito (R$)</label><input type="text" id="p_valor" data-moeda inputmode="decimal" placeholder="Ex.: 250.000,00"></div>
-      </div>
-      <div class="field" id="p_utz_wrap">
-        <label>Tipo de utilização (pode combinar)</label>
-        <div class="chips" id="p_utz">
-          <span class="chip" data-v="aquisicao">Aquisição</span>
-          <span class="chip" data-v="construcao">Construção</span>
-          <span class="chip" data-v="ampliacao">Ampliação</span>
-          <span class="chip" data-v="reforma">Reforma</span>
-          <span class="chip" data-v="quit_propria">Quitação (própria titularidade)</span>
-          <span class="chip" data-v="quit_terceiro">Quitação de financiamento de terceiro</span>
-          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
-          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
-        </div>
-        <div class="hint" id="hint_utz"></div>
       </div>
     </div>
   </div>
@@ -913,8 +924,7 @@ function utzExclusivo(){
 }
 /* Caixa de orientação da transferência com bem entregue (texto fixo, organizado em passos) */
 const HINT_TRANSF = {
-  veiculo: `<div class="hint-box">
-    <span class="hb-t">Transferência com bem entregue — veículo</span>
+  veiculo: `<details class="hint-box"><summary class="hb-t">Transferência com bem entregue — veículo · ver passo a passo</summary>
     <p>O atual titular passa a ser o vendedor e o novo titular, o consorciado. Não há pagamento.</p>
     <span class="hb-t">Antes de começar</span>
     <ul>
@@ -933,9 +943,8 @@ const HINT_TRANSF = {
     </ol>
     <span class="hb-t">Não gera</span>
     <p>Maquinário agrícola, bem náutico e processo com devedor solidário (não mapeados com a HS).</p>
-  </div>`,
-  imovel: `<div class="hint-box">
-    <span class="hb-t">Transferência com bem entregue — imóvel</span>
+  </details>`,
+  imovel: `<details class="hint-box"><summary class="hb-t">Transferência com bem entregue — imóvel · ver passo a passo</summary>
     <p>O atual titular passa a ser o vendedor e o novo titular, o consorciado. É uma aquisição sem pagamento.</p>
     <span class="hb-t">Antes de começar</span>
     <ul>
@@ -951,8 +960,18 @@ const HINT_TRANSF = {
       <li>HS: D4Sign, taxa de 1% e análise de cadastro.</li>
       <li>Com o ok das Transferências: Portal como aquisição, sem pagamento, até a averbação.</li>
     </ol>
-  </div>`
+  </details>`
 };
+/* Aba Perguntas acompanha o tipo escolhido no topo (só regera se o tipo mudou, para não apagar edição) */
+let PERG_CHAVE = '';
+function pergChave(){
+  const vends = [...document.querySelectorAll('#vends .subcard')].map(v=>[v.querySelector('.f_tipo')?.value, v.querySelector('.f_nome')?.value, v.querySelector('.f_cjnome')?.value, v.querySelector('.v_pf .f_ec')?.value, v.querySelector('.f_nomepj')?.value].join('~')).join(';');
+  return [chipVals('modo')[0]||'imovel', chipVals('p_utz').join('+'), chipVals('v_utz')[0]||'', chipVals('v_cond')[0]||'', chipVals('emissao')[0]||'', document.querySelectorAll('#devs .subcard').length, vends, document.getElementById('i_cond')?.value].join('|');
+}
+function pergAcompanharTipo(){
+  const tab = document.getElementById('tab_perg');
+  if(tab && !tab.classList.contains('hide') && pergChave()!==PERG_CHAVE) gerarPerguntas();
+}
 function onFormChange(){
   utzExclusivo();
   const modo = chipVals('modo')[0]||'imovel';
@@ -965,7 +984,7 @@ function onFormChange(){
   document.getElementById('v_vendpj_lbl').textContent = vTransf ? 'Atual titular é Pessoa Jurídica' : 'Vendedor é Pessoa Jurídica';
   { const rh = document.getElementById('v_regras_hint');
     if(!rh.dataset.orig) rh.dataset.orig = rh.textContent;
-    rh.textContent = vTransf ? 'Na transferência o veículo continua alienado à HS. Se ele for trocado por outro, é outro fluxo (termo de ciência de SUBSTITUIÇÃO), que o painel não gera. A condição 0km/usado não muda nada aqui.' : rh.dataset.orig; }
+    rh.textContent = vTransf ? 'Na transferência o veículo continua alienado à HS. Se ele for trocado por outro, é outro fluxo (termo de ciência de SUBSTITUIÇÃO), que o painel não gera.' : rh.dataset.orig; }
   document.getElementById('sec_vend_tit').textContent = transf ? 'Atual titular (cedente)' : 'Vendedores';
   document.getElementById('c_crnm_wrap').classList.toggle('hide', modo!=='imovel');
   document.getElementById('cj_crnm_wrap').classList.toggle('hide', modo!=='imovel');
@@ -975,7 +994,11 @@ function onFormChange(){
   if(typeof finBemRecalc==='function') finBemRecalc();
   document.getElementById('sec_cons').classList.toggle('hide', avulso);
   document.getElementById('sec_devs').classList.toggle('hide', avulso);
-  document.getElementById('p_utz_wrap').classList.toggle('hide', modo!=='imovel');
+  document.getElementById('p_utz_wrap').classList.toggle('hide', modo!=='imovel' || avulso);
+  document.getElementById('v_cond_box').classList.toggle('hide', vTransf);   /* transferência: o veículo já é o entregue */
+  if(vTransf && (chipVals('v_cond')[0]||'usado')!=='usado') document.querySelectorAll('#v_cond .chip').forEach(c=>c.classList.toggle('on', c.dataset.v==='usado'));
+  document.getElementById('v_vendpj').closest('label').classList.toggle('hide', vTransf);
+  pergAcompanharTipo();
   document.getElementById('sec_imovel').classList.toggle('hide', avulso || modo!=='imovel');
   document.getElementById('sec_veic').classList.toggle('hide', avulso || modo!=='veiculo');
   document.getElementById('v_cond_wrap').classList.toggle('hide', avulso || modo!=='veiculo');
@@ -988,7 +1011,7 @@ function onFormChange(){
       else if(vCond==='novo') h += ' ⚠ Reembolso de 0km ainda não confirmado com a HS — validar antes de enviar.';
     }
     const vh = document.getElementById('v_utz_hint');
-    if(vUtz==='transf_bem') vh.innerHTML = HINT_TRANSF.veiculo;   /* texto fixo, sem dado digitado */
+    if(vUtz==='transf_bem'){ const ab = !!vh.querySelector('details[open]'); vh.innerHTML = HINT_TRANSF.veiculo; if(ab) vh.querySelector('details').open = true; }   /* texto fixo, sem dado digitado */
     else vh.textContent = h;
   }
   document.getElementById('sec_vend').classList.toggle('hide', !temVend);
@@ -1023,7 +1046,7 @@ function onFormChange(){
   document.getElementById('a_cjrenda_bloco').classList.toggle('hide', !((aParte==='devedor'||aConsRenda) && aTemCj));
   document.getElementById('a_cjrendas_wrap').classList.toggle('hide', !document.getElementById('a_cjrenda_on').checked);
   document.getElementById('a_cjemp_wrap').classList.toggle('hide', !chipVals('a_cjrendas').includes('empresario'));
-  if(transf) document.getElementById('hint_utz').innerHTML = HINT_TRANSF.imovel;   /* texto fixo, sem dado digitado */
+  if(transf){ const hu = document.getElementById('hint_utz'); const ab = !!hu.querySelector('details[open]'); hu.innerHTML = HINT_TRANSF.imovel; if(ab) hu.querySelector('details').open = true; }   /* texto fixo, sem dado digitado */
   else document.getElementById('hint_utz').textContent =
       utz.includes('quit_terceiro') && !utz.includes('aquisicao')
       ? '⚠ Quitação de terceiro normalmente acompanha Aquisição (processo com 2 contratos).'
@@ -2516,13 +2539,7 @@ function gerarVeiculo(){
   if(transf) html += slideComoFunciona('atual', 'veiculo');
   const vId = document.getElementById('v_id').value.trim();
   let docs = (transf ? VEIC_DOCS_TRANSF : reemb ? veicDocsReembolso(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
-  if(transf){
-    /* atual titular: só os dados para atualizar o cadastro, sem documentos pessoais, renda ou dados bancários (HS, 04/12/2026) */
-    const pj = document.getElementById('v_vendpj').checked;
-    docs.unshift(pj
-      ? {t:'Dados da empresa (termo de transferência)', d:'Informar telefone e e-mail da empresa e endereço completo com CEP. Informar também o nome completo, o CPF, o e-mail e o telefone (com WhatsApp) do sócio administrador, que receberá o link da vistoria digital e as assinaturas.'}
-      : {t:'Dados do atual titular (termo de transferência)', d:'Informar telefone (com WhatsApp, para o link da vistoria digital), e-mail, profissão e endereço completo com CEP. Se casado(a) ou em união estável, informar também o regime de bens, a data do casamento e o e-mail do cônjuge.'});
-  }
+  /* transferência: o cadastro do atual titular permanece; o que mudou e o celular da vistoria vão na aba Perguntas (Fhellype, 04/12/2026) */
   if(!transf && document.getElementById('v_vendpj').checked){
     docs.forEach(c=>{ if(c.t==='Dados do vendedor') c.d += '\nComo o vendedor é Pessoa Jurídica, informar também o nome completo e o CPF do sócio administrador.'; });
   }
@@ -2560,6 +2577,7 @@ function gerarVeiculo(){
 
 /* ===================== ABAS ===================== */
 function abrirTab(t, jaPreparado){
+  document.getElementById('tipoBar').classList.toggle('hide', !['pre','neg','perg','chk'].includes(t));
   ['proc','pre','neg','perg','chk','termo','dps','dcomp'].forEach(x=>{
     document.getElementById('tab_'+x).classList.toggle('hide', x!==t);
     document.querySelector('nav.tabs button[data-t='+x+']').classList.toggle('on', x===t);
@@ -2581,7 +2599,7 @@ function abrirTab(t, jaPreparado){
     if(PROC_ATUAL && fr.dataset.proc !== PROC_ATUAL && dcompGravarPrefill(true)) dcompCarregar(true); else dcompCarregar(false);
   }
   if(t==='neg'){ const dp=document.getElementById('neg_data_padrao'); if(dp && !dp.value) dp.value=NEG_DATA_PADRAO; negRender(); }
-  if(t==='perg') gerarPerguntas();
+  if(t==='perg' && pergChave()!==PERG_CHAVE) gerarPerguntas();   /* só regera se o tipo ou os dados usados mudaram */
   if(t==='proc') procRender();
   procAutoSave();
 }
@@ -2926,9 +2944,10 @@ function escHTMLPainel(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({
 function escJsAttrPainel(s){ return escHTMLPainel(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function procBadge(){ document.getElementById('proc_badge').textContent = PROC_ATUAL ? ('🗂 '+PROC_ATUAL) : ''; }
 function limparFormSilencioso(){
+  PERG_CHAVE = '';   /* outro processo: a aba Perguntas é refeita ao abrir */
   document.querySelectorAll('#form input[type=text], #form textarea').forEach(i=>i.value='');
   document.querySelectorAll('#form input[type=checkbox]').forEach(i=>i.checked=false);
-  document.querySelectorAll('#form .chip.on').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('#form .chip.on, #tipoBar .chip.on').forEach(c=>c.classList.remove('on'));
   document.querySelector('#c_tipo .chip[data-v=pf]').classList.add('on');
   document.querySelector('#i_tipo .chip[data-v=urbano]').classList.add('on');
   document.querySelector('#modo .chip[data-v=imovel]').classList.add('on');
@@ -2956,7 +2975,7 @@ function procNovo(){
     try{ localStorage.setItem('redecon_proc_ultimo', nome); }catch(e){}
     document.getElementById('p_nome').value = nome;
     document.getElementById('proc_novo_nome').value='';
-    setChips('modo',[tipo]);
+    setChips('modo',[tipo]); onFormChange();
     procSalvar();
     procBadge(); procRender();
     abrirTab(tipo==='veiculo' ? 'perg' : 'pre');
@@ -3053,7 +3072,25 @@ function procRender(){
 
 /* ===================== PERGUNTAS (WhatsApp) ===================== */
 const EC_LABEL_PERG = {solteiro:'solteiro(a)', solteiro_ue:'solteiro(a) em união estável', casado:'casado(a)', divorciado:'divorciado(a)', viuvo:'viúvo(a)'};
+/* Bloco 2 do veículo (aquisição/reembolso): 0km não tem perguntas ao vendedor (dados vêm na proposta de compra);
+   o valor da negociação é pedido só no card do checklist (não perguntar duas vezes) */
+function pergBloco2Veic(){
+  if((chipVals('v_cond')[0]||'usado')==='novo') return '';
+  return `*Sobre o veículo e o vendedor* 🚗
+• O veículo está quitado? (não pode ter alienação fiduciária)
+• É recuperado de sinistro?
+• Possui remarcação no chassi ou motor?
+• Não é de leilão?
+• O vendedor é pessoa física ou jurídica (loja)?`;
+}
+function pergMostrarBloco2(txt){
+  document.getElementById('perg_vend').textContent = txt;
+  const vazio = !txt;
+  document.getElementById('perg_vend').classList.toggle('hide', vazio);
+  document.getElementById('perg_t2').closest('.pergtop').classList.toggle('hide', vazio);
+}
 function gerarPerguntas(){
+  PERG_CHAVE = pergChave();
   const modo = chipVals('modo')[0]||'imovel';
   const temDevSolidario = document.querySelectorAll('#devs .subcard').length > 0;
   /* Bloco 1 — consorciado */
@@ -3061,7 +3098,7 @@ function gerarPerguntas(){
   const vTransfP = modo==='veiculo' && (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
   { const iTransfP = modo==='imovel' && chipVals('p_utz').includes('transf_bem');   /* títulos dos blocos na transferência com bem entregue */
     document.getElementById('perg_t1').textContent = (vTransfP||iTransfP) ? 'Bloco 1 — Perguntas ao novo titular' : 'Bloco 1 — Perguntas ao consorciado';
-    document.getElementById('perg_t2').textContent = vTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o veículo' : iTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o imóvel' : 'Bloco 2 — Perguntas sobre os proprietários / imóvel'; }
+    document.getElementById('perg_t2').textContent = vTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o veículo' : iTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o imóvel' : modo==='veiculo' ? 'Bloco 2 — Perguntas sobre o veículo e o vendedor' : 'Bloco 2 — Perguntas sobre os proprietários / imóvel'; }
   if(modo==='veiculo' && temDevSolidario && !vTransfP){
     b1 = `*📌 CLIENTE E CÔNJUGE*
 Para darmos andamento no processo, preciso das informações abaixo, por gentileza 😊
@@ -3070,9 +3107,6 @@ Para darmos andamento no processo, preciso das informações abaixo, por gentile
 Informe seu estado civil:
 ▪️ Se for casado(a), informe o regime de bens
 ▪️ Se não for casado(a), mas possuir união estável, informe também
-
-2️⃣ *Tipo do bem*
-O veículo será 0km ou usado? 🚗
 
 *📌 AVALISTA E CÔNJUGE*
 Devido à restrição identificada, será necessária a inclusão de avalista para darmos continuidade ao processo.
@@ -3095,43 +3129,36 @@ Qual é a fonte de renda do cônjuge do avalista?
 (Mesmas opções acima)
 
 Com essas informações, iremos montar o checklist completo dos documentos e dados necessários para dar continuidade ao processo. ✔️`;
+    if((chipVals('v_cond')[0]||'usado')==='usado') b1 = b1.replace('*📌 AVALISTA E CÔNJUGE*', '2️⃣ *Sobre o veículo* 🚗\nQual o ano de fabricação?\n\n*📌 AVALISTA E CÔNJUGE*');
     document.getElementById('perg_cliente').textContent = b1;
-    /* Bloco 2 — proprietários / imóvel (segue igual, sem alteração pelo avalista) */
-    let b2v = `*Sobre o veículo e o vendedor* 🚗
-• O veículo está quitado? (não pode ter alienação fiduciária)
-• É recuperado de sinistro?
-• Possui remarcação no chassi ou motor?
-• Não é de leilão?
-• Qual o valor da negociação?
-• O vendedor é pessoa física ou jurídica (loja)?`;
-    document.getElementById('perg_vend').textContent = b2v;
+    pergMostrarBloco2(pergBloco2Veic());
     return;
   }
   b1 = `*Sobre você* 😊
-Para montarmos o seu checklist com exatamente os documentos do seu caso, preciso de algumas informações rápidas:
+Para montar o seu checklist só com os documentos do seu caso, preciso de algumas informações:
 
-1️⃣ *Restrição no SPC/Serasa*
-Você ou seu cônjuge/companheiro(a) possuem alguma restrição ativa?
-_É uma exigência do Banco Central — se houver, basta regularizar antes do envio do processo._
+1️⃣ *Restrição*
+Você ou seu cônjuge têm restrição no SPC/Serasa? _Se tiver, é preciso regularizar antes do envio._
 
 2️⃣ *Fonte de renda*
-Qual a sua fonte de renda? (CLT, funcionário público, empresário, autônomo, aposentado…)
-Se empresário: a empresa é Simples Nacional, MEI ou outro regime?
+CLT, funcionário público, empresário, autônomo ou aposentado?
+Se empresário: a empresa é *Simples Nacional, MEI ou outro regime*?
 
 3️⃣ *Estado civil*
-Você é solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
-• Se casado(a): qual o regime de bens? _(consta na certidão de casamento)_`}
-• Se solteiro(a), divorciado(a) ou viúvo(a): vive em união estável?
+Solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
+• Se casado(a): qual o regime de bens?`}
+• Se não for casado(a): vive em união estável?
 
-4️⃣ *Renda do cônjuge*
-Se casado(a) ou em união estável: qual a fonte de renda dele(a)?
-_A renda do casal pode ser somada na análise._`;
+4️⃣ *Renda do cônjuge* (caso se aplique)
+Qual a fonte de renda dele(a)? _A renda do casal pode ser somada na análise._`;
   if(modo==='imovel'){
-    b1 += `
+    const utzI = chipVals('p_utz');
+    const iTransfB = utzI.includes('transf_bem');
+    if(iTransfB || utzI.includes('aquisicao') || utzI.includes('quit_terceiro')) b1 += `
 
 5️⃣ *Sobre a negociação*
 • Qual o valor do imóvel?
-• Você possui parentesco com os vendedores (pai/filho ou avô/neto)?`;
+• Você possui parentesco com ${iTransfB ? 'o atual titular' : 'os vendedores'} (pai/filho ou avô/neto)?`;
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
     /* transferência com bem entregue: só o que define o checklist; telefone, e-mail e demais dados vão no card do checklist (não perguntar duas vezes) */
     b1 += `
@@ -3139,12 +3166,11 @@ _A renda do casal pode ser somada na análise._`;
 5️⃣ *Sobre a transferência*
 • A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
 • Você tem parentesco com o atual titular (cônjuge, pai ou filho) ou a empresa é dos mesmos sócios? _Nesses casos pode haver isenção da taxa de transferência._`;
-  } else {
+  } else if((chipVals('v_cond')[0]||'usado')==='usado'){
     b1 += `
 
 5️⃣ *Sobre o veículo*
-• Já tem o veículo escolhido? É 0km ou seminovo?
-• Se seminovo: qual o ano de fabricação? Está quitado?`;
+Qual o ano de fabricação?`;
   }
   document.getElementById('perg_cliente').textContent = b1;
 
@@ -3182,21 +3208,14 @@ ${linhasEC.join('\n')}
 • O imóvel é produto de venda do CNPJ (ativo circulante) ou faz parte do capital social da empresa (ativo imobilizado)?`;
     }
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
-    b2 = `*Sobre o atual titular e o veículo* 🚗
-• O atual titular é pessoa física ou jurídica?
-• O veículo continua o mesmo (não vai ser trocado por outro)?
-• O veículo tem multas, IPVA ou licenciamento em aberto?
-• O veículo teve algum sinistro depois da compra?`;
+    b2 = `*Sobre o veículo e o seu cadastro* 🚗
+• O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
+• Qual celular (com WhatsApp) vai receber o link da vistoria digital do veículo?
+• Algum dado do seu cadastro mudou desde a contratação (estado civil, endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
   } else {
-    b2 = `*Sobre o veículo e o vendedor* 🚗
-• O veículo está quitado? (não pode ter alienação fiduciária)
-• É recuperado de sinistro?
-• Possui remarcação no chassi ou motor?
-• Não é de leilão?
-• Qual o valor da negociação?
-• O vendedor é pessoa física ou jurídica (loja)?`;
+    b2 = pergBloco2Veic();
   }
-  document.getElementById('perg_vend').textContent = b2;
+  pergMostrarBloco2(b2);
 }
 function copiarPerg(id){
   const txt=document.getElementById(id).textContent;
@@ -4054,6 +4073,7 @@ function setChips(id, vals){
   document.querySelectorAll('#'+id+' .chip').forEach(c=>c.classList.toggle('on', vals.includes(c.dataset.v)));
 }
 function aplicarForm(o){
+  PERG_CHAVE = '';   /* outro processo: a aba Perguntas é refeita ao abrir */
   const g=id=>document.getElementById(id);
   setChips('modo',[o.modo]); setChips('emissao',[o.emissao||'completo']); setChips('p_utz',o.p.utz);
   if(o.a){ const a=o.a, sv=(id,v)=>{ if(v!=null && v!=='') g(id).value=v; };   /* checklist avulso */
@@ -4250,11 +4270,13 @@ function nomeArq(s){ return String(s||'').replace(/['"\\<>`$]/g,'').trim(); }
 
 function limparTudo(){
   if(!confirm('Limpar formulário e resultado?')) return;
+  PERG_CHAVE = '';
   document.querySelectorAll('#form input[type=text], #form textarea').forEach(i=>i.value='');
   document.querySelectorAll('#form input[type=checkbox]').forEach(i=>i.checked=false);
-  document.querySelectorAll('#form .chip.on').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('#form .chip.on, #tipoBar .chip.on').forEach(c=>c.classList.remove('on'));
   document.querySelector('#c_tipo .chip[data-v=pf]').classList.add('on');
   document.querySelector('#i_tipo .chip[data-v=urbano]').classList.add('on');
+  ['#modo .chip[data-v=imovel]','#emissao .chip[data-v=completo]','#v_cond .chip[data-v=usado]','#v_utz .chip[data-v=aquisicao]'].forEach(q=>document.querySelector(q).classList.add('on'));
   document.getElementById('pj_socios').innerHTML='';
   document.getElementById('devs').innerHTML='';
   document.getElementById('vends').innerHTML='';
@@ -4277,6 +4299,7 @@ document.getElementById('form').addEventListener('input', procAutoSave);
 document.getElementById('form').addEventListener('change', procAutoSave);
 document.getElementById('form').addEventListener('change', atualizarHintRenda);
 document.getElementById('form').addEventListener('click', ()=>setTimeout(atualizarHintRenda,0));
+document.getElementById('tipoBar').addEventListener('click', ()=>setTimeout(atualizarHintRenda,0));
 new MutationObserver(atualizarHintRenda).observe(document.getElementById('devs'), {childList:true});
 atualizarHintRenda();
 document.getElementById('pre_texto').addEventListener('input', procAutoSave);
