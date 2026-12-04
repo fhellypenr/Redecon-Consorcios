@@ -64,6 +64,14 @@
   .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:4px 0}
   .switch input{width:17px;height:17px;accent-color:var(--coral);cursor:pointer}
   .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+  .esteirabar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:2px solid var(--navy,#1e3460);box-shadow:0 -4px 14px rgba(0,0,0,.08);padding:9px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .esteirabar .eb-passo{font-size:13px;font-weight:800;color:var(--navy,#1e3460);white-space:nowrap}
+  .esteirabar .eb-falta{flex:1;min-width:200px;font-size:12.5px;color:#8a2417;line-height:1.4}
+  .esteirabar .eb-ok{flex:1;min-width:200px;font-size:12.5px;color:#2d6a3e}
+  .esteirabar .btn{white-space:nowrap}
+  body.com-esteira{padding-bottom:78px}
+  @media print{body.com-esteira{padding-bottom:0 !important}}
+  @media(max-width:600px){.esteirabar{padding:8px 10px;gap:6px}.esteirabar .eb-passo{white-space:normal}body.com-esteira{padding-bottom:120px}}
   .tipobar{padding:14px 22px 0}
   .tipobar .sec{margin-bottom:0;background:#fff}
   @media(max-width:600px){.tipobar{padding:10px 10px 0}}
@@ -364,13 +372,13 @@
 </script>
 <nav class="tabs">
   <button data-t="proc" onclick="abrirTab('proc')">🗂 Processos</button>
-  <button data-t="pre" onclick="abrirTab('pre')">1 · Pré-análise</button>
-  <button data-t="neg" onclick="abrirTab('neg')">2 · Negativas</button>
-  <button data-t="perg" onclick="abrirTab('perg')">3 · Perguntas</button>
-  <button data-t="chk" class="on" onclick="abrirTab('chk')">4 · Checklist</button>
-  <button data-t="termo" class="hide" onclick="abrirTab('termo')">5 · Termo de Opção</button>
-  <button data-t="dps" class="hide" onclick="abrirTab('dps')">6 · DPS</button>
-  <button data-t="dcomp" class="hide" onclick="abrirTab('dcomp')">7 · Dados complementares</button>
+  <button data-t="pre" onclick="abrirTab('pre')">Pré-análise</button>
+  <button data-t="perg" onclick="abrirTab('perg')">Perguntas</button>
+  <button data-t="chk" class="on" onclick="abrirTab('chk')">Checklist</button>
+  <button data-t="neg" onclick="abrirTab('neg')">Negativas</button>
+  <button data-t="termo" class="hide" onclick="abrirTab('termo')">Termo de Opção</button>
+  <button data-t="dps" class="hide" onclick="abrirTab('dps')">DPS</button>
+  <button data-t="dcomp" class="hide" onclick="abrirTab('dcomp')">Dados complementares</button>
   <span id="proc_badge" style="margin-left:auto;align-self:center;color:#f0806c;font-size:13px;font-weight:700;padding-right:4px"></span>
   <div class="tabs-acoes" id="acoes_chk">
     <button class="btn btn-ghost" onclick="salvarProcesso()" title="Baixar o processo em .json">💾 Salvar</button>
@@ -380,6 +388,8 @@
     <button class="btn btn-coral" onclick="window.print()">Imprimir / PDF</button>
   </div>
 </nav>
+<!-- ============================================================ ESTEIRA: passo atual, o que falta e próximo passo -->
+<div id="esteiraBar" class="esteirabar no-print hide"></div>
 <!-- ============================================================ TIPO DE PROCESSO (vale para todas as abas) -->
 <div id="tipoBar" class="tipobar no-print">
   <div class="sec" id="sec_tipo">
@@ -460,8 +470,8 @@
 
 <div id="tab_neg" class="page hide">
   <div class="panelbox">
-    <h3>Pré-análise das negativas iniciais</h3>
-    <p class="desc">As colunas são as pessoas do processo, as linhas são as certidões. Puxe as partes do checklist ou da pré-análise, consulte pelos links abaixo e registre o status. Foco: <b>🚫 Não foi possível emitir</b> e <b>❌ Pendente</b>.</p>
+    <h3>Negativas — pré-validação da Redecon</h3>
+    <p class="desc">Feitas depois que os documentos chegam. São uma pré-validação da Redecon (não valem para a HS): servem para achar problema cedo e já regularizar, porque a HS tira as negativas de novo na hora do contrato final. As pessoas do checklist entram sozinhas na primeira vez (planilha vazia); depois, use ⟳ Puxar partes, e a barra de passos avisa quem ficou de fora; complete CPF e nascimento (documentos do cliente, cadastro da cota ou matrícula), consulte pelos links abaixo e registre o status. Foco: <b>🚫 Não foi possível emitir</b> e <b>❌ Pendente</b>. O Termo de Opção e os Dados complementares usam o CPF daqui; a DPS, o CPF e o nascimento.</p>
     <div class="neg-actions no-print">
       <button class="btn btn-coral" onclick="negPuxarPartes()">⟳ Puxar partes do checklist</button>
       <button class="btn btn-light" onclick="negAddPessoa()">+ Adicionar pessoa</button>
@@ -771,12 +781,12 @@
             <option value="excluir">Não optar — Termo de exclusão (sócio administrador)</option>
             <option value="incluir">Optar — Termo de indicação de sócio + DPS do sócio</option>
           </select>
-          <div class="hint">Sem seguro, não há DPS: a aba 6 e o botão “Gerar DPS” ficam ocultos.</div>
+          <div class="hint">Sem seguro, não há DPS: a aba DPS e o botão “Gerar DPS” ficam ocultos.</div>
         </div>
         <div class="field hide" id="pj_socio_dps_wrap">
           <label>Sócio indicado para a DPS</label>
           <select id="pj_socio_dps"></select>
-          <div class="hint">A DPS (aba 6) sai em nome deste sócio. Cadastre os sócios abaixo.</div>
+          <div class="hint">A DPS sai em nome deste sócio. Cadastre os sócios abaixo.</div>
         </div>
         <div class="field">
           <label>Sócios</label>
@@ -934,9 +944,9 @@ const HINT_TRANSF = {
     </ul>
     <span class="hb-t">Ordem do processo</span>
     <ol>
-      <li><b>3 · Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
-      <li><b>4 · Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
-      <li>Documentos recebidos: termos no GDI (cessão de cada cota + ciência da cota maior) e DPS assinada.</li>
+      <li><b>Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
+      <li>Documentos recebidos e conferidos: <b>Negativas</b>, termos no GDI (cessão de cada cota + ciência da cota maior) e DPS assinada.</li>
       <li>Enviar tudo junto para análise: termos sem assinatura a transferencias@hsconsorcio.com.br.</li>
       <li>HS: D4Sign para os dois titulares, taxa de 1% do bem de referência, análise e vistoria digital.</li>
       <li>Aprovado: contrato e Termo de Opção (D4Sign), gravame, ATPV e transferência no DETRAN.</li>
@@ -953,9 +963,9 @@ const HINT_TRANSF = {
     </ul>
     <span class="hb-t">Ordem do processo</span>
     <ol>
-      <li><b>3 · Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
-      <li><b>4 · Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
-      <li>Termo de cessão no GDI (TRANSFERENCIA COTA CONTEMPLADA), sem termo de ciência.</li>
+      <li><b>Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
+      <li>Documentos recebidos e conferidos: <b>Negativas</b> e termo de cessão no GDI (TRANSFERENCIA COTA CONTEMPLADA), sem termo de ciência.</li>
       <li>Enviar o termo sem assinatura a transferencias@hsconsorcio.com.br, com os documentos.</li>
       <li>HS: D4Sign, taxa de 1% e análise de cadastro.</li>
       <li>Com o ok das Transferências: Portal como aquisição, sem pagamento, até a averbação.</li>
@@ -999,6 +1009,10 @@ function onFormChange(){
   if(vTransf && (chipVals('v_cond')[0]||'usado')!=='usado') document.querySelectorAll('#v_cond .chip').forEach(c=>c.classList.toggle('on', c.dataset.v==='usado'));
   document.getElementById('v_vendpj').closest('label').classList.toggle('hide', vTransf);
   pergAcompanharTipo();
+  { const bPre = document.querySelector('nav.tabs button[data-t=pre]');   /* pré-análise é da matrícula: só imóvel */
+    bPre.classList.toggle('hide', modo!=='imovel');
+    if(modo!=='imovel' && ABA_ATUAL==='pre') abrirTab('perg'); }
+  if(typeof esteiraRender==='function') setTimeout(esteiraRender, 0);
   document.getElementById('sec_imovel').classList.toggle('hide', avulso || modo!=='imovel');
   document.getElementById('sec_veic').classList.toggle('hide', avulso || modo!=='veiculo');
   document.getElementById('v_cond_wrap').classList.toggle('hide', avulso || modo!=='veiculo');
@@ -2576,7 +2590,101 @@ function gerarVeiculo(){
 }
 
 /* ===================== ABAS ===================== */
+/* ===================== ESTEIRA (ordem do processo, sem ir e voltar) =====================
+   Imóvel: Pré-análise → Perguntas → Checklist → [documentos] → Negativas → Termo de Opção → DPS
+   Veículo: Perguntas → Checklist → [documentos] → Negativas → DPS → Dados complementares
+   Negativas depois dos documentos (Fhellype, 04/12/2026). */
+const ESTEIRA_NOME = {pre:'Pré-análise', perg:'Perguntas', chk:'Checklist', neg:'Negativas', termo:'Termo de Opção', dps:'DPS', dcomp:'Dados complementares'};
+let ABA_ATUAL = 'chk';
+function esteiraPassos(){
+  const modo = chipVals('modo')[0]||'imovel';
+  if((chipVals('emissao')[0]||'completo')==='avulso') return ['chk'];
+  const p = modo==='imovel' ? ['pre','perg','chk','neg'] : ['perg','chk','neg'];
+  const utz = chipVals('p_utz');
+  if(modo==='imovel' && (utz.includes('aquisicao') || utz.includes('transf_bem'))) p.push('termo');
+  if(dpsDisponivel()) p.push('dps');
+  if(dcompDisponivel()) p.push('dcomp');
+  return p;
+}
+/* quem cada etapa precisa (nomes do formulário) */
+function esteiraPessoas(){
+  const g = id => document.getElementById(id);
+  const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
+  const temCj = ['casado','solteiro_ue'].includes(g('c_ec').value);
+  const cons = pj ? g('pj_nome').value.trim() : g('c_nome').value.trim();
+  const cj = (!pj && temCj) ? g('cj_nome').value.trim() : '';
+  const vends = [];
+  const v = document.querySelector('#vends .subcard');   /* o Termo de Opção usa o 1º vendedor (e o cônjuge, se casado ou em união) */
+  if(v){
+    if(v.querySelector('.f_tipo').value==='pf'){
+      const n=(v.querySelector('.f_nome').value||'').trim(); if(n) vends.push({n, doc:'CPF'});
+      const ecV=v.querySelector('.v_pf .f_ec')?.value;
+      const c=(v.querySelector('.f_cjnome')?.value||'').trim(); if(c && (ecV==='casado'||ecV==='solteiro_ue')) vends.push({n:c, doc:'CPF'});
+    } else { const n=(v.querySelector('.f_nomepj').value||'').trim(); if(n) vends.push({n, doc:'CNPJ'}); }
+  }
+  return {pj, cons, cj, vends, socioDps: pj ? (g('pj_socio_dps').value||'').trim() : ''};
+}
+function esteiraFaltas(t){
+  const g = id => document.getElementById(id);
+  const f = [];
+  const avulso = (chipVals('emissao')[0]||'completo')==='avulso';
+  const P = esteiraPessoas();
+  const reg = nome => NEG.pessoas.find(x => mesmoNome(x.nome, nome));
+  const falta = (nome, campo) => { const p = reg(nome); return !p || !String(p[campo]||'').trim(); };
+  const lista = (arr, rot) => { const a = arr.filter(Boolean); if(a.length) f.push(rot + ' de ' + a.join(', ')); };
+  if(t==='chk'){
+    if(!avulso){
+      if(!P.cons) f.push('nome do consorciado');
+      if(!P.pj && ['casado','solteiro_ue'].includes(g('c_ec').value) && !P.cj) f.push('nome do cônjuge');
+    }
+    if(!document.querySelector('#slides .slide')) f.push('gerar o checklist');
+  }
+  if(t==='neg'){
+    const fora = negPartesLista().map(x => x.nome).filter((n, k, a) => !reg(n) && a.findIndex(y => mesmoNome(y, n))===k);
+    if(fora.length) f.push('fora da planilha: ' + fora.join(', ') + ' (use ⟳ Puxar partes)');
+    lista(NEG.pessoas.filter(p => String(p.nome||'').trim() && !String(p.cpf||'').trim()).map(p => p.nome + (/PJ/.test(p.parte||'') ? ' (CNPJ)' : '')), 'CPF/CNPJ');
+    let n = 0;
+    NEG.pessoas.forEach(p => Object.values(p.cert||{}).forEach(c => { const st = (c && c.s) || ''; if(/Não foi possível|Pendente|Informações insuficientes/.test(st)) n++; }));
+    if(n) f.push(n + ' certidão(ões) não emitida(s) ou pendente(s): resolver ou pedir ao cliente');
+    let vazias = 0;
+    NEG.pessoas.filter(p => String(p.nome||'').trim()).forEach(p => CERTS.forEach(c => { if(!((p.cert||{})[c.k] && p.cert[c.k].s)) vazias++; }));
+    if(vazias) f.push(vazias + ' certidão(ões) ainda sem consulta');
+  }
+  if(t==='termo'){
+    const quem = [P.cons, P.cj].filter(Boolean).map(n=>({n, doc: (P.pj && n===P.cons) ? 'CNPJ' : 'CPF'})).concat(P.vends);
+    lista(quem.filter(q => falta(q.n, 'cpf')).map(q => q.n + (q.doc==='CNPJ' ? ' (CNPJ)' : '')), 'CPF/CNPJ (Termo de Opção)');
+  }
+  if((t==='neg' || t==='dps') && dpsDisponivel()){
+    const d = P.pj ? P.socioDps : P.cons;
+    if(d){ const c = []; if(falta(d,'cpf')) c.push('CPF'); if(falta(d,'nasc')) c.push('nascimento'); if(c.length) f.push(c.join(' e ') + ' de ' + d + ' (para a DPS)'); }
+  }
+  if(t==='dcomp' && P.cons && falta(P.cons, 'cpf')) f.push((P.pj ? 'CNPJ' : 'CPF') + ' de ' + P.cons + ' (Dados complementares)');
+  return f;
+}
+/* Termo, DPS e Dados complementares: o "Próximo" sempre leva os dados atuais (CPF e nascimento das Negativas), como os botões do checklist */
+function esteiraIr(t){
+  if(t==='termo') return abrirTermoOpcao();
+  if(t==='dps') return abrirDPS();
+  if(t==='dcomp') return abrirDadosComp();
+  abrirTab(t);
+}
+function esteiraRender(){
+  const bar = document.getElementById('esteiraBar'); if(!bar) return;
+  const passos = esteiraPassos();
+  const i = passos.indexOf(ABA_ATUAL);
+  if(i < 0){ bar.classList.add('hide'); document.body.classList.remove('com-esteira'); document.body.style.paddingBottom = ''; return; }
+  const prox = passos[i+1];
+  const faltas = esteiraFaltas(ABA_ATUAL);
+  const docs = ABA_ATUAL==='chk' && prox==='neg' ? ' Depois que os documentos chegarem e forem conferidos:' : '';
+  bar.innerHTML = '<span class="eb-passo">Passo ' + (i+1) + ' de ' + passos.length + ' · ' + ESTEIRA_NOME[ABA_ATUAL] + '</span>'
+    + (faltas.length ? '<span class="eb-falta">⚠️ Falta: ' + escHTMLPainel(faltas.join(' · ')) + '</span>' : '<span class="eb-ok">✓ Nada pendente nesta etapa.' + docs + '</span>')
+    + (prox ? '<button class="btn btn-coral" onclick="esteiraIr(\'' + prox + '\')">Próximo: ' + ESTEIRA_NOME[prox] + ' →</button>'
+            : '<span class="eb-ok">Fim da esteira no painel: siga na Gestão de Processos.</span>');
+  bar.classList.remove('hide'); document.body.classList.add('com-esteira');
+  document.body.style.paddingBottom = (bar.offsetHeight + 16) + 'px';   /* reserva a altura real da barra */
+}
 function abrirTab(t, jaPreparado){
+  ABA_ATUAL = t;
   document.getElementById('tipoBar').classList.toggle('hide', !['pre','neg','perg','chk'].includes(t));
   ['proc','pre','neg','perg','chk','termo','dps','dcomp'].forEach(x=>{
     document.getElementById('tab_'+x).classList.toggle('hide', x!==t);
@@ -2598,8 +2706,9 @@ function abrirTab(t, jaPreparado){
     const fr = document.getElementById('dcomp_frame');
     if(PROC_ATUAL && fr.dataset.proc !== PROC_ATUAL && dcompGravarPrefill(true)) dcompCarregar(true); else dcompCarregar(false);
   }
-  if(t==='neg'){ const dp=document.getElementById('neg_data_padrao'); if(dp && !dp.value) dp.value=NEG_DATA_PADRAO; negRender(); }
+  if(t==='neg'){ const dp=document.getElementById('neg_data_padrao'); if(dp && !dp.value) dp.value=NEG_DATA_PADRAO; if(!NEG.pessoas.length) negPuxarPartes(); else negRender(); }   /* planilha vazia: as partes do checklist entram sozinhas; depois, só pelo botão (não traz de volta quem foi removido) */
   if(t==='perg' && pergChave()!==PERG_CHAVE) gerarPerguntas();   /* só regera se o tipo ou os dados usados mudaram */
+  setTimeout(esteiraRender, 0);
   if(t==='proc') procRender();
   procAutoSave();
 }
@@ -2722,14 +2831,10 @@ function negRender(){
   negAtualizarResumo();
 }
 function negJaExiste(nome){ return NEG.pessoas.some(p=>mesmoNome(p.nome, nome)); }
-function negPuxarPartes(){
-  const add=(nome,parte)=>{
-    if(!nome) return;
-    const ja=NEG.pessoas.find(p=>mesmoNome(p.nome, nome));
-    if(!ja){ NEG.pessoas.push({nome,cpf:'',nasc:'',parte,cert:{}}); return; }
-    if(parte && !(ja.parte||'').toLowerCase().includes(parte.toLowerCase())) ja.parte = ja.parte ? ja.parte+' e '+parte.charAt(0).toLowerCase()+parte.slice(1) : parte;
-    if(normNome(nome).length > normNome(ja.nome).length) ja.nome = nome;
-  };
+/* partes do processo, a partir do formulário — a mesma lista para o botão "Puxar partes" e para o aviso da barra */
+function negPartesLista(){
+  const out=[];
+  const add=(nome,parte)=>{ if(nome) out.push({nome,parte}); };
   const g=id=>document.getElementById(id);
   if((chipVals('c_tipo')[0]||'pf')==='pf'){
     add(g('c_nome').value.trim(), 'Consorciado');
@@ -2754,6 +2859,17 @@ function negPuxarPartes(){
     }
   });
   document.querySelectorAll('#anus .subcard').forEach(a=>add(a.querySelector('.f_nome').value.trim(),'Anuente'));
+  return out;
+}
+function negPuxarPartes(){
+  const add=(nome,parte)=>{
+    if(!nome) return;
+    const ja=NEG.pessoas.find(p=>mesmoNome(p.nome, nome));
+    if(!ja){ NEG.pessoas.push({nome,cpf:'',nasc:'',parte,cert:{}}); return; }
+    if(parte && !(ja.parte||'').toLowerCase().includes(parte.toLowerCase())) ja.parte = ja.parte ? ja.parte+' e '+parte.charAt(0).toLowerCase()+parte.slice(1) : parte;
+    if(normNome(nome).length > normNome(ja.nome).length) ja.nome = nome;
+  };
+  negPartesLista().forEach(x=>add(x.nome, x.parte));
   negRender();
 }
 function printNegativas(){
@@ -2912,7 +3028,7 @@ function aplicarAnalise(){
   onFormChange();
   const r=document.getElementById('pre_resumo');
   r.style.display='block';
-  r.innerHTML='<b>✅ Análise aplicada:</b><br>'+resumo.map(x=>'• '+escHTMLPainel(x)).join('<br>')+'<br><br>Confira a aba <b>2 · Negativas</b> (pessoas já montadas) e a aba <b>3 · Checklist</b> (complete consorciado e renda antes de gerar).';
+  r.innerHTML='<b>✅ Análise aplicada:</b><br>'+resumo.map(x=>'• '+escHTMLPainel(x)).join('<br>')+'<br><br>Próximo passo: aba <b>Perguntas</b>. Depois, no <b>Checklist</b>, complete consorciado e renda antes de gerar. As pessoas já ficam montadas para as <b>Negativas</b>, que são feitas depois que os documentos chegam.';
 }
 
 /* ===================== PROCESSOS (pastinhas) ===================== */
@@ -4300,6 +4416,7 @@ document.getElementById('form').addEventListener('change', procAutoSave);
 document.getElementById('form').addEventListener('change', atualizarHintRenda);
 document.getElementById('form').addEventListener('click', ()=>setTimeout(atualizarHintRenda,0));
 document.getElementById('tipoBar').addEventListener('click', ()=>setTimeout(atualizarHintRenda,0));
+['input','change','click'].forEach(ev=>document.addEventListener(ev, ()=>setTimeout(esteiraRender,0)));   /* a barra de passos acompanha o que é digitado, gerado, puxado ou removido */
 new MutationObserver(atualizarHintRenda).observe(document.getElementById('devs'), {childList:true});
 atualizarHintRenda();
 document.getElementById('pre_texto').addEventListener('input', procAutoSave);
