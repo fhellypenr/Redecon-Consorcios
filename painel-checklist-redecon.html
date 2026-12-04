@@ -64,6 +64,12 @@
   .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:4px 0}
   .switch input{width:17px;height:17px;accent-color:var(--coral);cursor:pointer}
   .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+  .hint-box{background:#f4f6fa;border-left:3px solid var(--navy,#1e3460);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.55;color:#333;text-align:left}
+  .hint-box .hb-t{display:block;font-weight:800;color:var(--navy,#1e3460);margin:10px 0 3px}
+  .hint-box .hb-t:first-child{margin-top:0}
+  .hint-box p{margin:0}
+  .hint-box ul,.hint-box ol{margin:0;padding-left:18px}
+  .hint-box li{margin:3px 0}
   .subcard{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fafafb;position:relative}
   .subcard .rm{position:absolute;top:8px;right:8px;background:none;border:0;color:#b33;cursor:pointer;font-size:15px;font-weight:700}
   .addline{background:none;border:1px dashed var(--coral2);color:var(--coral);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;width:100%;margin-top:8px}
@@ -447,9 +453,9 @@
     <div class="neg-actions">
       <button class="btn btn-coral" onclick="gerarPerguntas()">⟳ Atualizar perguntas</button>
     </div>
-    <div class="pergtop"><h4>Bloco 1 — Perguntas ao consorciado</h4><button class="btn btn-light" onclick="copiarPerg('perg_cliente')">📋 Copiar</button></div>
+    <div class="pergtop"><h4 id="perg_t1">Bloco 1 — Perguntas ao consorciado</h4><button class="btn btn-light" onclick="copiarPerg('perg_cliente')">📋 Copiar</button></div>
     <div class="pergbloco" id="perg_cliente" contenteditable="true"></div>
-    <div class="pergtop"><h4>Bloco 2 — Perguntas sobre os proprietários / imóvel</h4><button class="btn btn-light" onclick="copiarPerg('perg_vend')">📋 Copiar</button></div>
+    <div class="pergtop"><h4 id="perg_t2">Bloco 2 — Perguntas sobre os proprietários / imóvel</h4><button class="btn btn-light" onclick="copiarPerg('perg_vend')">📋 Copiar</button></div>
     <div class="pergbloco" id="perg_vend" contenteditable="true"></div>
   </div>
 </div>
@@ -905,6 +911,48 @@ function utzExclusivo(){
   const on = [...document.querySelectorAll('#p_utz .chip.on')];
   if(on.some(c=>c.dataset.v==='transf_bem')) on.forEach(c=>{ if(c.dataset.v!=='transf_bem') c.classList.remove('on'); });
 }
+/* Caixa de orientação da transferência com bem entregue (texto fixo, organizado em passos) */
+const HINT_TRANSF = {
+  veiculo: `<div class="hint-box">
+    <span class="hb-t">Transferência com bem entregue — veículo</span>
+    <p>O atual titular passa a ser o vendedor e o novo titular, o consorciado. Não há pagamento.</p>
+    <span class="hb-t">Antes de começar</span>
+    <ul>
+      <li>Parcelas da cota em dia (com atraso, a HS não lança a transferência).</li>
+      <li>Débitos do veículo quitados: multas, IPVA e licenciamento.</li>
+      <li>O veículo é reavaliado pela HS (idade e valor FIPE).</li>
+    </ul>
+    <span class="hb-t">Ordem do processo</span>
+    <ol>
+      <li><b>3 · Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>4 · Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
+      <li>Documentos recebidos: termos no GDI (cessão de cada cota + ciência da cota maior) e DPS assinada.</li>
+      <li>Enviar tudo junto para análise: termos sem assinatura a transferencias@hsconsorcio.com.br.</li>
+      <li>HS: D4Sign para os dois titulares, taxa de 1% do bem de referência, análise e vistoria digital.</li>
+      <li>Aprovado: contrato e Termo de Opção (D4Sign), gravame, ATPV e transferência no DETRAN.</li>
+    </ol>
+    <span class="hb-t">Não gera</span>
+    <p>Maquinário agrícola, bem náutico e processo com devedor solidário (não mapeados com a HS).</p>
+  </div>`,
+  imovel: `<div class="hint-box">
+    <span class="hb-t">Transferência com bem entregue — imóvel</span>
+    <p>O atual titular passa a ser o vendedor e o novo titular, o consorciado. É uma aquisição sem pagamento.</p>
+    <span class="hb-t">Antes de começar</span>
+    <ul>
+      <li>Parcelas da cota em dia (com atraso, a HS não lança a transferência).</li>
+      <li>Imóvel 100% regular e averbado: com construção em andamento, não é possível.</li>
+    </ul>
+    <span class="hb-t">Ordem do processo</span>
+    <ol>
+      <li><b>3 · Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>4 · Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
+      <li>Termo de cessão no GDI (TRANSFERENCIA COTA CONTEMPLADA), sem termo de ciência.</li>
+      <li>Enviar o termo sem assinatura a transferencias@hsconsorcio.com.br, com os documentos.</li>
+      <li>HS: D4Sign, taxa de 1% e análise de cadastro.</li>
+      <li>Com o ok das Transferências: Portal como aquisição, sem pagamento, até a averbação.</li>
+    </ol>
+  </div>`
+};
 function onFormChange(){
   utzExclusivo();
   const modo = chipVals('modo')[0]||'imovel';
@@ -917,7 +965,7 @@ function onFormChange(){
   document.getElementById('v_vendpj_lbl').textContent = vTransf ? 'Atual titular é Pessoa Jurídica' : 'Vendedor é Pessoa Jurídica';
   { const rh = document.getElementById('v_regras_hint');
     if(!rh.dataset.orig) rh.dataset.orig = rh.textContent;
-    rh.textContent = vTransf ? 'Regras internas do bem na transferência (não vão no checklist): o veículo continua alienado à HS e é reavaliado pela HS (idade e valor FIPE; regras gerais do bem: sem sinistro, leilão ou remarcação); débitos quitados para a transferência no DETRAN. Se o veículo for trocado, o termo de ciência é o de SUBSTITUIÇÃO e o fluxo não está mapeado aqui. Devedor solidário: não mapeado. Condição 0km/usado não muda nada aqui.' : rh.dataset.orig; }
+    rh.textContent = vTransf ? 'Na transferência o veículo continua alienado à HS. Se ele for trocado por outro, é outro fluxo (termo de ciência de SUBSTITUIÇÃO), que o painel não gera. A condição 0km/usado não muda nada aqui.' : rh.dataset.orig; }
   document.getElementById('sec_vend_tit').textContent = transf ? 'Atual titular (cedente)' : 'Vendedores';
   document.getElementById('c_crnm_wrap').classList.toggle('hide', modo!=='imovel');
   document.getElementById('cj_crnm_wrap').classList.toggle('hide', modo!=='imovel');
@@ -938,11 +986,10 @@ function onFormChange(){
       h = 'Reembolso: compra com data posterior à contemplação e cota em nome do cliente. O consorciado paga o vendedor (antes ou durante o processo) e o crédito é liberado a ele só com a transferência concluída no DETRAN.';
       if(vBem==='agricola'||vBem==='nautico') h += ' ⚠ Reembolso de agrícola/náutico não está mapeado — confirmar com a HS (o checklist não gera).';
       else if(vCond==='novo') h += ' ⚠ Reembolso de 0km ainda não confirmado com a HS — validar antes de enviar.';
-    } else if(vUtz==='transf_bem'){
-      h = 'Transferência com bem entregue: o atual titular vira vendedor e o novo titular vira consorciado, sem pagamento. Parcelas em dia; termo de cessão de cada cota + Termo de Ciência da cota maior (GDI → TRANSFERENCIA COTA CONTEMPLADA); tudo junto para análise: termos sem assinatura a transferencias@hsconsorcio.com.br + documentos da transferência e da compra e venda; taxa de 1% do bem de referência atual; vistoria digital; no final, gravame em nome do novo titular e transferência no DETRAN. Conferir antes: débitos do veículo (multas, IPVA, licenciamento) e veículo dentro do limite de anos (é reavaliado).';
-      if(vBem==='agricola'||vBem==='nautico') h += ' ⚠ Transferência de agrícola/náutico não está mapeada — confirmar com a HS (o checklist não gera).';
     }
-    document.getElementById('v_utz_hint').textContent = h;
+    const vh = document.getElementById('v_utz_hint');
+    if(vUtz==='transf_bem') vh.innerHTML = HINT_TRANSF.veiculo;   /* texto fixo, sem dado digitado */
+    else vh.textContent = h;
   }
   document.getElementById('sec_vend').classList.toggle('hide', !temVend);
   document.getElementById('i_termo_wrap').classList.toggle('hide', avulso || modo!=='imovel' || !(utz.includes('aquisicao') || transf));
@@ -976,10 +1023,9 @@ function onFormChange(){
   document.getElementById('a_cjrenda_bloco').classList.toggle('hide', !((aParte==='devedor'||aConsRenda) && aTemCj));
   document.getElementById('a_cjrendas_wrap').classList.toggle('hide', !document.getElementById('a_cjrenda_on').checked);
   document.getElementById('a_cjemp_wrap').classList.toggle('hide', !chipVals('a_cjrendas').includes('empresario'));
-  document.getElementById('hint_utz').textContent =
-    transf
-      ? 'Transferência com bem entregue: o atual titular vira vendedor e o novo titular vira consorciado. Parcelas em dia; termo no GDI (TRANSFERENCIA COTA CONTEMPLADA) enviado sem assinatura a transferencias@hsconsorcio.com.br; taxa de 1% da carta; depois, Portal como aquisição sem pagamento.'
-      : utz.includes('quit_terceiro') && !utz.includes('aquisicao')
+  if(transf) document.getElementById('hint_utz').innerHTML = HINT_TRANSF.imovel;   /* texto fixo, sem dado digitado */
+  else document.getElementById('hint_utz').textContent =
+      utz.includes('quit_terceiro') && !utz.includes('aquisicao')
       ? '⚠ Quitação de terceiro normalmente acompanha Aquisição (processo com 2 contratos).'
       : (utz.includes('reembolso') ? 'Reembolso: o imóvel precisa ter sido comprado APÓS a contemplação.' : '');
 
@@ -3013,6 +3059,9 @@ function gerarPerguntas(){
   /* Bloco 1 — consorciado */
   let b1;
   const vTransfP = modo==='veiculo' && (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
+  { const iTransfP = modo==='imovel' && chipVals('p_utz').includes('transf_bem');   /* títulos dos blocos na transferência com bem entregue */
+    document.getElementById('perg_t1').textContent = (vTransfP||iTransfP) ? 'Bloco 1 — Perguntas ao novo titular' : 'Bloco 1 — Perguntas ao consorciado';
+    document.getElementById('perg_t2').textContent = vTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o veículo' : iTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o imóvel' : 'Bloco 2 — Perguntas sobre os proprietários / imóvel'; }
   if(modo==='veiculo' && temDevSolidario && !vTransfP){
     b1 = `*📌 CLIENTE E CÔNJUGE*
 Para darmos andamento no processo, preciso das informações abaixo, por gentileza 😊
