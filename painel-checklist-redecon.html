@@ -952,7 +952,7 @@ const HINT_TRANSF = {
       <li>Aprovado: contrato e Termo de Opção (D4Sign), gravame, ATPV e transferência no DETRAN.</li>
     </ol>
     <span class="hb-t">Não gera</span>
-    <p>Maquinário agrícola, bem náutico e processo com devedor solidário (não mapeados com a HS).</p>
+    <p>Maquinário agrícola e bem náutico (não mapeados com a HS).</p>
   </details>`,
   imovel: `<details class="hint-box"><summary class="hb-t">Transferência com bem entregue — imóvel · ver passo a passo</summary>
     <p>O atual titular passa a ser o vendedor e o novo titular, o consorciado. É uma aquisição sem pagamento.</p>
@@ -976,7 +976,7 @@ const HINT_TRANSF = {
 let PERG_CHAVE = '';
 function pergChave(){
   const vends = [...document.querySelectorAll('#vends .subcard')].map(v=>[v.querySelector('.f_tipo')?.value, v.querySelector('.f_nome')?.value, v.querySelector('.f_cjnome')?.value, v.querySelector('.v_pf .f_ec')?.value, v.querySelector('.f_nomepj')?.value].join('~')).join(';');
-  return [chipVals('modo')[0]||'imovel', chipVals('p_utz').join('+'), chipVals('v_utz')[0]||'', chipVals('v_cond')[0]||'', chipVals('emissao')[0]||'', document.querySelectorAll('#devs .subcard').length, vends, document.getElementById('i_cond')?.value].join('|');
+  return [chipVals('modo')[0]||'imovel', chipVals('p_utz').join('+'), chipVals('v_utz')[0]||'', chipVals('v_cond')[0]||'', chipVals('emissao')[0]||'', document.querySelectorAll('#devs .subcard').length, vends, document.getElementById('i_cond')?.value, document.getElementById('f_renda')?.value].join('|');
 }
 function pergAcompanharTipo(){
   const tab = document.getElementById('tab_perg');
@@ -1212,7 +1212,7 @@ function ajustaDocsTransf(lista, o){
 function slideComoFunciona(papel, modo){
   if(modo==='veiculo') return slideComoFuncionaVeic(papel);
   const parte = papel==='novo'
-    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O imóvel continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.</p>'
+    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O imóvel continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">'+(temDevedorSolidario() ? 'Este processo tem devedor solidário: ele comprova a renda (no mínimo 3 vezes o valor da parcela) e também passa pela análise de cadastro da administradora. '+((chipVals('c_tipo')[0]||'pf')==='pj' ? 'A empresa envia só os documentos dela, sem comprovação de renda.' : 'Você envia só os documentos pessoais.')+'' : 'Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.')+'</p>'
     : '<p contenteditable="true">Você transfere a cota e o imóvel ao novo titular. Como o crédito já foi utilizado, não há pagamento pela administradora neste processo.</p><p contenteditable="true">Importante: todas as parcelas precisam estar em dia. Com parcela em atraso, a administradora não inicia a transferência.</p>';
   return `<div class="slide">
     <h3 class="titulo" contenteditable="true">Como funciona a transferência</h3>
@@ -1229,7 +1229,7 @@ function slideComoFunciona(papel, modo){
 /* Transferência com bem entregue — veículo (e-mail Transferências HS 24/11/2026 + respostas da HS trazidas pelo Fhellype em 04/12/2026) */
 function slideComoFuncionaVeic(papel){
   const parte = papel==='novo'
-    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O veículo continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.</p>'
+    ? '<p contenteditable="true">Você passa a ser o titular da cota e assume as parcelas a partir da transferência. O veículo continua como garantia da cota, agora em seu nome.</p><p contenteditable="true">'+(temDevedorSolidario() ? 'Este processo tem devedor solidário: ele comprova a renda (no mínimo 3 vezes o valor da parcela) e também passa pela análise de cadastro da administradora. '+((chipVals('c_tipo')[0]||'pf')==='pj' ? 'A empresa envia só os documentos dela, sem comprovação de renda.' : 'Você envia só os documentos pessoais.')+'' : 'Requisitos para a aprovação do cadastro: não possuir restrições no nome (você e cônjuge) e comprovar renda líquida compatível com, no mínimo, 3 vezes o valor da parcela.')+'</p>'
     : '<p contenteditable="true">Você transfere a cota e o veículo ao novo titular. Como o crédito já foi utilizado, não há pagamento pela administradora neste processo.</p><p contenteditable="true">Importante: todas as parcelas precisam estar em dia. Com parcela em atraso, a administradora não inicia a transferência. Os débitos do veículo (multas, IPVA e licenciamento) também precisam estar quitados para a transferência no DETRAN.</p>';
   return `<div class="slide">
     <h3 class="titulo" contenteditable="true">Como funciona a transferência</h3>
@@ -2474,7 +2474,6 @@ function gerarVeiculo(){
   const reemb = (chipVals('v_utz')[0]||'aquisicao')==='reembolso';
   const transf = (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
   if(reemb && (bem==='agricola'||bem==='nautico')){ alert('Reembolso de '+BEM_LABEL[bem]+' ainda não está mapeado com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos e a forma de pagamento antes.'); return; }
-  if(transf && document.querySelectorAll('#devs .subcard').length){ alert('Transferência com bem entregue com devedor solidário ainda não está mapeada com a HS — o checklist não gera esse caso.\n\nConfirme com a HS antes.'); return; }
   if(transf && (bem==='agricola'||bem==='nautico')){ alert('Transferência com bem entregue de '+BEM_LABEL[bem]+' ainda não está mapeada com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos antes.'); return; }
   const titulo = transf ? 'Transferência com bem entregue — '+BEM_LABEL[bem] : (reemb?'Reembolso de aquisição de ':'Aquisição de ')+BEM_LABEL[bem];
   const dadosTransf = d => (transf && d===T.dados) ? T.dadosNovoTitularVeic : d;   /* novo titular: dados do termo no lugar de "Dados pessoais" */
@@ -2632,6 +2631,7 @@ function esteiraFaltas(t){
   const reg = nome => NEG.pessoas.find(x => mesmoNome(x.nome, nome));
   const falta = (nome, campo) => { const p = reg(nome); return !p || !String(p[campo]||'').trim(); };
   const lista = (arr, rot) => { const a = arr.filter(Boolean); if(a.length) f.push(rot + ' de ' + a.join(', ')); };
+  if(t==='perg' && !avulso && !g('f_renda').value.trim()) f.push('parcela e seguro no Checklist (Financeiro), para a renda mínima aparecer nas perguntas');
   if(t==='chk'){
     if(!avulso){
       if(!P.cons) f.push('nome do consorciado');
@@ -2675,9 +2675,10 @@ function esteiraRender(){
   if(i < 0){ bar.classList.add('hide'); document.body.classList.remove('com-esteira'); document.body.style.paddingBottom = ''; return; }
   const prox = passos[i+1];
   const faltas = esteiraFaltas(ABA_ATUAL);
-  const docs = ABA_ATUAL==='chk' && prox==='neg' ? ' Depois que os documentos chegarem e forem conferidos:' : '';
+  const docs = ABA_ATUAL==='chk' && prox==='neg' ? ' Depois que os documentos chegarem e forem conferidos:'
+             : ABA_ATUAL==='perg' ? (temDevedorSolidario() ? ' Devedor solidário incluído: a renda será comprovada por ele.' : ' Se a renda não chegar ao mínimo ou houver restrição que não dá para regularizar, inclua o devedor solidário no Checklist antes de gerar.') : '';
   bar.innerHTML = '<span class="eb-passo">Passo ' + (i+1) + ' de ' + passos.length + ' · ' + ESTEIRA_NOME[ABA_ATUAL] + '</span>'
-    + (faltas.length ? '<span class="eb-falta">⚠️ Falta: ' + escHTMLPainel(faltas.join(' · ')) + '</span>' : '<span class="eb-ok">✓ Nada pendente nesta etapa.' + docs + '</span>')
+    + (faltas.length ? '<span class="eb-falta">⚠️ Falta: ' + escHTMLPainel(faltas.join(' · ')) + (ABA_ATUAL==='perg' ? '<br><span style="color:#2d6a3e">' + docs.trim() + '</span>' : '') + '</span>' : '<span class="eb-ok">✓ Nada pendente nesta etapa.' + docs + '</span>')
     + (prox ? '<button class="btn btn-coral" onclick="esteiraIr(\'' + prox + '\')">Próximo: ' + ESTEIRA_NOME[prox] + ' →</button>'
             : '<span class="eb-ok">Fim da esteira no painel: siga na Gestão de Processos.</span>');
   bar.classList.remove('hide'); document.body.classList.add('com-esteira');
@@ -3215,42 +3216,57 @@ function gerarPerguntas(){
   { const iTransfP = modo==='imovel' && chipVals('p_utz').includes('transf_bem');   /* títulos dos blocos na transferência com bem entregue */
     document.getElementById('perg_t1').textContent = (vTransfP||iTransfP) ? 'Bloco 1 — Perguntas ao novo titular' : 'Bloco 1 — Perguntas ao consorciado';
     document.getElementById('perg_t2').textContent = vTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o veículo' : iTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o imóvel' : modo==='veiculo' ? 'Bloco 2 — Perguntas sobre o veículo e o vendedor' : 'Bloco 2 — Perguntas sobre os proprietários / imóvel'; }
-  if(modo==='veiculo' && temDevSolidario && !vTransfP){
-    b1 = `*📌 CLIENTE E CÔNJUGE*
+  /* renda mínima do processo (parcela + seguro) × 3, já calculada no Financeiro do Checklist */
+  const rendaMin = (typeof MoedaBR!=='undefined' && document.getElementById('f_renda').value.trim()) ? MoedaBR.rs(document.getElementById('f_renda').value.trim()) : 'R$ [renda mínima]';
+  /* item próprio de cada tipo de processo (sem número; o número é posto conforme o bloco) */
+  let extra = '';
+  if(modo==='imovel'){
+    const utzI = chipVals('p_utz');
+    const iTransfB = utzI.includes('transf_bem');
+    if(iTransfB || utzI.includes('aquisicao') || utzI.includes('quit_terceiro')) extra = `*Sobre a negociação*
+• Qual o valor do imóvel?
+• Você possui parentesco com ${iTransfB ? 'o atual titular' : 'os vendedores'} (pai/filho ou avô/neto)?`;
+  } else if(vTransfP){
+    /* transferência com bem entregue: só o que define o checklist; telefone, e-mail e demais dados vão no card do checklist (não perguntar duas vezes) */
+    extra = `*Sobre a transferência*
+• A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
+• Você tem parentesco com o atual titular (cônjuge, pai ou filho) ou a empresa é dos mesmos sócios? _Nesses casos pode haver isenção da taxa de transferência._`;
+  } else if((chipVals('v_cond')[0]||'usado')==='usado'){
+    extra = `*Sobre o veículo*
+Qual o ano de fabricação?`;
+  }
+  if(temDevSolidario){
+    /* com devedor solidário (qualquer processo): quem inclui o devedor não comprova renda; a renda é do devedor */
+    b1 = `*📌 VOCÊ E SEU CÔNJUGE*
 Para darmos andamento no processo, preciso das informações abaixo, por gentileza 😊
 
 1️⃣ *Estado civil* 💍
-Informe seu estado civil:
-▪️ Se for casado(a), informe o regime de bens
-▪️ Se não for casado(a), mas possuir união estável, informe também
+Solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
+▪️ Se casado(a): qual o regime de bens?`}
+▪️ Se não for casado(a): vive em união estável?${extra ? `
 
-*📌 AVALISTA E CÔNJUGE*
-Devido à restrição identificada, será necessária a inclusão de avalista para darmos continuidade ao processo.
+2️⃣ ${extra}` : ''}
+
+*📌 AVALISTA (DEVEDOR SOLIDÁRIO) E CÔNJUGE*
+O processo terá um avalista, que vai comprovar a renda. Você (e seu cônjuge, se houver) não precisa enviar documentos de renda.
 
 1️⃣ *Estado civil* 💍
-Informe o estado civil:
-▪️ Se for casado(a), informe o regime de bens
-▪️ Se não for casado(a), mas possuir união estável, informe também
+Solteiro(a), casado(a), divorciado(a) ou viúvo(a)?
+▪️ Se casado(a): qual o regime de bens?
+▪️ Se não for casado(a): vive em união estável?
 
-2️⃣ *Restrições*
-O avalista ou cônjuge possuem alguma restrição no SPC ou Serasa?
+2️⃣ *Restrição*
+O avalista ou o cônjuge dele têm restrição no SPC/Serasa?
 
-3️⃣ *Renda principal*
-Qual é a principal fonte de renda do avalista?
-(CLT, autônomo, empresário, aposentado, etc.)
-▪️ Se for empresário(a), informe o regime da empresa (MEI, Simples Nacional, etc.)
+3️⃣ *Fonte de renda do avalista*
+CLT, funcionário público, empresário, autônomo ou aposentado?
+Se empresário: a empresa é *Simples Nacional, MEI ou outro regime*?
+_A renda líquida comprovada precisa ser de pelo menos *${rendaMin} por mês* (3 vezes a parcela com o seguro). Pode somar a do cônjuge dele._
 
-4️⃣ *Renda do cônjuge do avalista* 💼
-Qual é a fonte de renda do cônjuge do avalista?
-(Mesmas opções acima)
-
-Com essas informações, iremos montar o checklist completo dos documentos e dados necessários para dar continuidade ao processo. ✔️`;
-    if((chipVals('v_cond')[0]||'usado')==='usado') b1 = b1.replace('*📌 AVALISTA E CÔNJUGE*', '2️⃣ *Sobre o veículo* 🚗\nQual o ano de fabricação?\n\n*📌 AVALISTA E CÔNJUGE*');
-    document.getElementById('perg_cliente').textContent = b1;
-    pergMostrarBloco2(pergBloco2Veic());
-    return;
-  }
-  b1 = `*Sobre você* 😊
+4️⃣ *Renda do cônjuge do avalista* (caso se aplique)
+Qual a fonte de renda dele(a)?`;
+  } else {
+    b1 = `*Sobre você* 😊
 Para montar o seu checklist só com os documentos do seu caso, preciso de algumas informações:
 
 1️⃣ *Restrição*
@@ -3259,6 +3275,8 @@ Você ou seu cônjuge têm restrição no SPC/Serasa? _Se tiver, é preciso regu
 2️⃣ *Fonte de renda*
 CLT, funcionário público, empresário, autônomo ou aposentado?
 Se empresário: a empresa é *Simples Nacional, MEI ou outro regime*?
+_Para a aprovação, a renda líquida comprovada precisa ser de pelo menos *${rendaMin} por mês* (3 vezes a parcela com o seguro)._
+Com os seus comprovantes, você chega nesse valor?
 
 3️⃣ *Estado civil*
 Solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
@@ -3266,27 +3284,9 @@ Solteiro(a), casado(a), divorciado(a) ou viúvo(a)?${vTransfP ? '' : `
 • Se não for casado(a): vive em união estável?
 
 4️⃣ *Renda do cônjuge* (caso se aplique)
-Qual a fonte de renda dele(a)? _A renda do casal pode ser somada na análise._`;
-  if(modo==='imovel'){
-    const utzI = chipVals('p_utz');
-    const iTransfB = utzI.includes('transf_bem');
-    if(iTransfB || utzI.includes('aquisicao') || utzI.includes('quit_terceiro')) b1 += `
+Qual a fonte de renda dele(a)? _A renda do casal pode ser somada na análise._${extra ? `
 
-5️⃣ *Sobre a negociação*
-• Qual o valor do imóvel?
-• Você possui parentesco com ${iTransfB ? 'o atual titular' : 'os vendedores'} (pai/filho ou avô/neto)?`;
-  } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
-    /* transferência com bem entregue: só o que define o checklist; telefone, e-mail e demais dados vão no card do checklist (não perguntar duas vezes) */
-    b1 += `
-
-5️⃣ *Sobre a transferência*
-• A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
-• Você tem parentesco com o atual titular (cônjuge, pai ou filho) ou a empresa é dos mesmos sócios? _Nesses casos pode haver isenção da taxa de transferência._`;
-  } else if((chipVals('v_cond')[0]||'usado')==='usado'){
-    b1 += `
-
-5️⃣ *Sobre o veículo*
-Qual o ano de fabricação?`;
+5️⃣ ${extra}` : ''}`;
   }
   document.getElementById('perg_cliente').textContent = b1;
 
@@ -3544,7 +3544,8 @@ function nomeCapaDevedor(dv){
    A renda mínima sai só aqui — o PDF do consorciado não mostra renda quando há devedor (Fhellype 04/11/2026). */
 function devBloco(dv, i, modo, tituloCapa, creditoLinha){
   let h = '<div class="bl" id="bl_dev'+i+'">';
-  h += slideCapa('Orientação para uso de crédito', tituloCapa, nomeCapaDevedor(dv), 'Devedor solidário', creditoLinha);
+  const trDev = modo==='veiculo' ? (chipVals('v_utz')[0]||'aquisicao')==='transf_bem' : chipVals('p_utz').includes('transf_bem');
+  h += slideCapa(trDev ? 'Transferência de cota contemplada' : 'Orientação para uso de crédito', tituloCapa, nomeCapaDevedor(dv), 'Devedor solidário', creditoLinha);
   h += devSlides(dv, modo);
   const renda = document.getElementById('f_renda').value.trim();
   let obsHtml = '';
