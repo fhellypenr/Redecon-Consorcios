@@ -453,10 +453,10 @@
     <h3>Como começar um processo</h3>
     <p class="desc">Siga nesta ordem. A barra no rodapé mostra em que passo você está, o que falta e o próximo passo.</p>
     <ol class="ini-passos">
-      <li><b>Processos → ➕ Criar processo.</b> Nome do cliente (na transferência: <i>ATUAL PARA NOVO</i>) e o tipo (imóvel ou veículo).</li>
+      <li><b>Processos → ➕ Criar processo.</b> Nome do cliente (na transferência: <i>ATUAL PARA NOVO</i>) e o tipo (imóvel ou veículo). Ainda não sabe quem fica com a cota? Crie como <i>ATUAL PARA A DEFINIR</i> e use ✏️ Renomear quando souber.</li>
       <li><b>No topo, "Tipo de processo":</b> marque a utilização (ex.: Transferência com bem entregue). As perguntas e o checklist se ajustam sozinhos.</li>
       <li><b>Checklist → Processo e Financeiro:</b> grupo, cota, crédito, parcela e seguro (extrato do NewCon). Na transferência, também o bem de referência (taxa de 1%).</li>
-      <li><b>Perguntas:</b> copie e envie. Imóvel: depois da Pré-análise da matrícula. Transferência: Bloco 1 no privado do novo titular; Bloco 2 ao atual titular.</li>
+      <li><b>Perguntas:</b> copie e envie. Imóvel: depois da Pré-análise da matrícula. Transferência: se ainda não se sabe quem fica com a cota, mande só o Passo a passo geral; depois, Bloco 1 no privado do novo titular e Bloco 2 ao atual titular.</li>
       <li><b>Checklist:</b> preencha com as respostas. Renda abaixo do mínimo ou restrição que não sai: inclua o devedor solidário antes de gerar. Gere, envie os PDFs com as mensagens e clique em "Criar processo no acompanhamento".</li>
       <li><b>Documentos chegam:</b> no Checklist, marque cada um (✅ OK / ⚠️ Problema) e anote telefone, e-mail e os demais dados nos cards "Dados". Termo, DPS e GDI puxam daqui.</li>
       <li><b>Negativas:</b> complete CPF e nascimento e consulte as certidões (pré-validação; não vale para a HS).</li>
@@ -540,6 +540,11 @@
     <p class="desc" style="font-style:italic">Veículo com devedor solidário cadastrado → o Bloco 1 muda sozinho para o formato Cliente + Avalista.</p>
     <div class="neg-actions">
       <button class="btn btn-coral" onclick="gerarPerguntas()">⟳ Atualizar perguntas</button>
+    </div>
+    <div id="perg_geral_wrap" class="hide">
+      <div class="pergtop"><h4>Passo a passo geral — quando ainda não se sabe quem fica com a cota</h4><button class="btn btn-light" onclick="copiarPerg('perg_geral')">📋 Copiar</button></div>
+      <p class="hint" style="margin:0 0 6px">Para quem entrou em contato (normalmente o atual titular). Sem nomes. Pede o nome e o WhatsApp de quem vai ficar com a cota; o Bloco 1 vai direto para essa pessoa. O checklist só sai com o novo titular definido.</p>
+      <div class="pergbloco" id="perg_geral" contenteditable="true"></div>
     </div>
     <div class="pergtop"><h4 id="perg_t1">Bloco 1 — Perguntas ao consorciado</h4><button class="btn btn-light" onclick="copiarPerg('perg_cliente')">📋 Copiar</button></div>
     <div class="pergbloco" id="perg_cliente" contenteditable="true"></div>
@@ -696,7 +701,7 @@
         <div class="field" style="flex:1"><label>Seguro prestamista (R$)</label><input type="text" id="f_seguro" data-moeda inputmode="decimal" placeholder="Ex.: 129,40"></div>
       </div>
       <div class="field"><label>Renda mínima a comprovar (R$) — calculada: (parcela + seguro) × 3, ajustável</label><input type="text" id="f_renda" data-moeda inputmode="decimal" placeholder="Preenchida automaticamente"><div class="hint" id="f_renda_hint"></div></div>
-      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1%) aparece com o valor exato nas custas do novo titular.</div></div>
+      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1%) aparece com o valor exato nas custas do novo titular.</div><label style="margin-top:8px">Isenção da taxa de transferência</label><select id="f_isencao"><option value="">Sem isenção</option><option value="parentesco">Parentesco com o atual titular (cônjuge, pai ou filho)</option><option value="socios">Pessoa física e empresa dos mesmos sócios</option></select><div class="hint">Marque pela resposta do cliente (no veículo, vem do Bloco 1 das Perguntas). O checklist do novo titular pede o comprovante (certidão ou contrato social) e as custas avisam que a isenção depende da administradora.</div></div>
       <div id="fin_bem_wrap">
         <div class="field"><label id="f_fundo_label">Fundo comum (R$)</label><input type="text" id="f_fundo" data-moeda inputmode="decimal" placeholder="Ex.: 400.000,00"></div>
         <div class="field"><label id="f_valbem_label">Valor mínimo do imóvel (R$) — calculado: igual ao fundo comum, ajustável</label><input type="text" id="f_valbem" data-moeda inputmode="decimal" placeholder="Preenchido automaticamente"></div>
@@ -866,6 +871,11 @@
       <div class="hide" id="v_transf_box" style="margin-top:10px">
         <div class="field"><label>Atual titular (nome completo)</label><input type="text" id="v_at_nome" class="maiusc" placeholder="Do cadastro da cota"></div>
         <div class="field"><label>CPF / CNPJ do atual titular</label><input type="text" id="v_at_doc" placeholder="Do cadastro da cota"></div>
+        <div class="inline">
+          <div class="field" style="flex:2"><label>Cônjuge do atual titular (se casado ou em união estável)</label><input type="text" id="v_at_cj_nome" class="maiusc" placeholder="Assina o termo de cessão"></div>
+          <div class="field" style="flex:1"><label>CPF do cônjuge</label><input type="text" id="v_at_cj_doc" placeholder="CPF"></div>
+        </div>
+        <div class="field"><label>E-mail do cônjuge (recebe a assinatura digital)</label><input type="text" id="v_at_cj_email" placeholder="E-mail"></div>
         <label style="margin-top:6px">Dados do veículo para o termo de ciência (do CRLV)</label>
         <div class="inline">
           <div class="field" style="flex:1"><input type="text" id="v_fab" class="maiusc" placeholder="Fabricante"></div>
@@ -876,7 +886,7 @@
           <div class="field" style="flex:1"><input type="text" id="v_ano" placeholder="Ano/modelo"></div>
           <div class="field" style="flex:1"><input type="text" id="v_placa" class="maiusc" placeholder="Placa"></div>
         </div>
-        <div class="hint">Usados no botão "🧾 Dados para o GDI". Os outros dados do atual titular vêm do cadastro da cota.</div>
+        <div class="hint">Usados no botão "🧾 Dados para o GDI". Os outros dados do atual titular vêm do cadastro da cota. O cônjuge do atual titular vem da resposta do Bloco 2 das Perguntas.</div>
       </div>
       <div class="hint" id="v_regras_hint">Regras internas do bem (não vão no checklist): quitado, sem alienação, sem sinistro, sem leilão, sem remarcação de chassi/motor e dentro do limite de anos do regulamento.</div>
     </div>
@@ -926,7 +936,7 @@
     </div>
   </div>
 
-  <div class="genwrap"><button class="btn btn-coral" id="gerar" onclick="gerar()">Gerar checklist →</button></div>
+  <div class="genwrap"><button class="btn btn-coral" id="gerar" onclick="gerar(true)">Gerar checklist →</button></div>
 </div>
 
 <!-- ============================================================ RESULTADO -->
@@ -984,11 +994,11 @@ const HINT_TRANSF = {
     </ul>
     <span class="hb-t">Ordem do processo</span>
     <ol>
-      <li><b>Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>Perguntas:</b> sem o novo titular definido, mandar só o Passo a passo geral. Depois, Bloco 1 ao novo titular e Bloco 2 ao atual.</li>
       <li><b>Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
       <li>Documentos recebidos e conferidos: <b>Negativas</b>, termos no GDI (cessão de cada cota + ciência da cota maior) e DPS assinada.</li>
       <li>Enviar tudo junto para análise: termos sem assinatura a transferencias@hsconsorcio.com.br.</li>
-      <li>HS: D4Sign para os dois titulares, taxa de 1% do bem de referência, análise e vistoria digital.</li>
+      <li>HS: D4Sign para os dois titulares (e o cônjuge do atual, se casado ou em união), taxa de 1% do bem de referência, análise e vistoria digital.</li>
       <li>Aprovado: contrato e Termo de Opção (D4Sign), gravame, ATPV e transferência no DETRAN.</li>
     </ol>
     <span class="hb-t">Não gera</span>
@@ -1003,7 +1013,7 @@ const HINT_TRANSF = {
     </ul>
     <span class="hb-t">Ordem do processo</span>
     <ol>
-      <li><b>Perguntas:</b> copiar os dois blocos e mandar no WhatsApp.</li>
+      <li><b>Perguntas:</b> sem o novo titular definido, mandar só o Passo a passo geral. Depois, Bloco 1 ao novo titular e Bloco 2 ao atual.</li>
       <li><b>Checklist:</b> preencher com as respostas e gerar os dois PDFs.</li>
       <li>Documentos recebidos e conferidos: <b>Negativas</b> e termo de cessão no GDI (TRANSFERENCIA COTA CONTEMPLADA), sem termo de ciência.</li>
       <li>Enviar o termo sem assinatura a transferencias@hsconsorcio.com.br, com os documentos.</li>
@@ -1016,7 +1026,7 @@ const HINT_TRANSF = {
 let PERG_CHAVE = '';
 function pergChave(){
   const vends = [...document.querySelectorAll('#vends .subcard')].map(v=>[v.querySelector('.f_tipo')?.value, v.querySelector('.f_nome')?.value, v.querySelector('.f_cjnome')?.value, v.querySelector('.v_pf .f_ec')?.value, v.querySelector('.f_nomepj')?.value].join('~')).join(';');
-  return [chipVals('modo')[0]||'imovel', chipVals('p_utz').join('+'), chipVals('v_utz')[0]||'', chipVals('v_cond')[0]||'', chipVals('emissao')[0]||'', document.querySelectorAll('#devs .subcard').length, vends, document.getElementById('i_cond')?.value, document.getElementById('f_renda')?.value].join('|');
+  return [chipVals('modo')[0]||'imovel', chipVals('p_utz').join('+'), chipVals('v_utz')[0]||'', chipVals('v_cond')[0]||'', chipVals('emissao')[0]||'', document.querySelectorAll('#devs .subcard').length, vends, document.getElementById('i_cond')?.value, document.getElementById('f_renda')?.value, document.getElementById('f_bemref')?.value].join('|');
 }
 function pergAcompanharTipo(){
   const tab = document.getElementById('tab_perg');
@@ -1277,7 +1287,7 @@ function slideComoFuncionaVeic(papel){
     <h3 class="titulo" contenteditable="true">Como funciona a transferência</h3>
     <div class="obsbox">
       <h4>📋 Etapas</h4>
-      <p contenteditable="true">1. Termos de transferência e de ciência: emitidos pela Redecon e enviados pela administradora para a assinatura digital do atual e do novo titular, junto com a taxa de transferência.</p>
+      <p contenteditable="true">1. Termos de transferência e de ciência: emitidos pela Redecon e enviados pela administradora para a assinatura digital do atual e do novo titular, junto com a taxa de transferência. Se o atual titular for casado ou viver em união estável, o cônjuge dele também assina o termo de transferência.</p>
       <p contenteditable="true">2. Análise do cadastro do novo titular e vistoria digital do veículo.</p>
       <p contenteditable="true">3. Aprovado o cadastro: contrato de alienação e Termo de Opção para assinatura digital do novo titular, gravame em nome dele e ATPV-e assinado pelos dois para a transferência no DETRAN. Não há pagamento ao atual titular.</p>
       ${parte}
@@ -1407,14 +1417,29 @@ function veicCustas(bem, cond){
   return c;
 }
 /* texto da taxa de transferência: 1% do bem de referência atual, com o valor quando informado */
-function taxaTransfTexto(modo){
+function taxaTransfValor(){
   const v = (typeof MoedaBR!=='undefined') ? String(MoedaBR.normalizar(document.getElementById('f_bemref').value)||'') : '';
-  let valor = '';
-  if(/^\d{1,3}(\.\d{3})*,\d{2}$/.test(v)){   /* só valor numérico válido entra no PDF */
-    const centavos = Math.round(parseFloat(v.replace(/\./g,'').replace(',','.')) * 100);   /* 1% em centavos, arredondado */
-    if(centavos > 0) valor = ' No seu processo: ' + MoedaBR.rs((Math.round(centavos/100)/100).toFixed(2).replace('.',',')) + ' (1% de ' + MoedaBR.rs(v) + ').';
-  }
+  if(!/^\d{1,3}(\.\d{3})*,\d{2}$/.test(v)) return null;   /* só valor numérico válido entra no PDF */
+  const centavos = Math.round(parseFloat(v.replace(/\./g,'').replace(',','.')) * 100);   /* 1% em centavos, arredondado */
+  if(!(centavos > 0)) return null;
+  return {taxa: MoedaBR.rs((Math.round(centavos/100)/100).toFixed(2).replace('.',',')), bem: MoedaBR.rs(v)};
+}
+/* isenção (Fhellype, 04/12/2026): parentesco → certidão de nascimento ou casamento; PF e empresa dos mesmos sócios → contrato social */
+const ISENCAO_TXT = {parentesco:'parentesco com o atual titular (cônjuge, pai ou filho), comprovado pela certidão de nascimento ou de casamento', socios:'transferência entre a pessoa física e a empresa dos mesmos sócios, comprovada pelo contrato social'};
+function isencaoTransf(){ const v = (document.getElementById('f_isencao')||{}).value || ''; if(v==='parentesco' && (chipVals('c_tipo')[0]||'pf')==='pj') return ''; return ISENCAO_TXT[v] ? v : ''; }   /* parentesco não se aplica a empresa */
+function taxaTransfTexto(modo){
+  const tv = taxaTransfValor();
+  const valor = tv ? ' No seu processo: ' + tv.taxa + ' (1% de ' + tv.bem + ').' : '';
+  const isen = isencaoTransf();
+  if(isen) return 'Neste processo será pedida a isenção da taxa por ' + ISENCAO_TXT[isen] + '. A isenção depende da análise da administradora; se não for concedida, a taxa é de 1% do valor do bem de referência atual da cota' + ', paga pelo novo titular' + (modo==='veiculo' ? ', por boleto' : '') + ', salvo outro acordo entre as partes.' + escHTMLPainel(valor);
   return '1% do valor do bem de referência atual da cota, lançada pela administradora' + (modo==='veiculo' ? ' e paga por boleto' : '') + '.' + escHTMLPainel(valor) + ' Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).';
+}
+/* card do comprovante da isenção (novo titular pessoa física; se o novo titular é a empresa, o contrato social já está na lista dela) */
+function cardIsencao(pessoa){
+  const isen = isencaoTransf();
+  if(isen==='parentesco') return {t:'Comprovante de parentesco (isenção da taxa)', d:'Certidão de nascimento ou de casamento que comprove o parentesco com o atual titular. Se for a mesma certidão de casamento já pedida acima, não precisa enviar de novo.', pessoa};
+  if(isen==='socios') return {t:'Contrato social (isenção da taxa)', d:'Contrato social ou consolidação da empresa do atual titular, que comprove que os sócios são os mesmos.', pessoa};
+  return null;
 }
 function veicCustasTransf(){
   return [
@@ -1738,7 +1763,14 @@ function nomeCapaConsorciado(transf){
   const n = (pj ? g('pj_nome').value.trim() : g('c_nome').value.trim());
   return n ? escHTMLPainel(n) : (pNome || '[Nome]');
 }
-function gerar(){
+/* transferência: o checklist só sai quando se sabe quem fica com a cota (Fhellype, 04/12/2026) */
+function novoTitularNome(){ const g = id => document.getElementById(id); return ((chipVals('c_tipo')[0]||'pf')==='pj' ? g('pj_nome').value : g('c_nome').value).trim(); }
+function ehTransf(){ const modo = chipVals('modo')[0]||'imovel'; return modo==='veiculo' ? (chipVals('v_utz')[0]||'aquisicao')==='transf_bem' : chipVals('p_utz').includes('transf_bem'); }
+function gerar(manual){
+  if(manual===true && (chipVals('emissao')[0]||'completo')!=='avulso' && ehTransf() && !novoTitularNome()){
+    alert('Ainda não sabemos quem fica com a cota (falta o nome do novo titular em Consorciado).\n\nO checklist sai quando o novo titular estiver definido (nome em Consorciado), já com as respostas das Perguntas. Até lá, envie o "Passo a passo geral" da aba Perguntas.');
+    abrirTab('perg'); return;
+  }
   AJ = ajColetar();   /* guarda os ajustes feitos direto no checklist antes de montar de novo */
   if((chipVals('emissao')[0]||'completo')==='avulso') return gerarAvulso();
   if((chipVals('modo')[0]||'imovel')==='veiculo') return gerarVeiculo();
@@ -1786,6 +1818,7 @@ function gerar(){
       cardsC.push({t:T.residencia[0], d:T.residencia[1], pessoa:cjNome});
       cardsC.push({t:cjDados[0], d:cjDados[1], pessoa:cjNome});
     }
+    if(transf){ const ci = cardIsencao(cNome); if(ci) cardsC.push(ci); }
     html += slideCards('Documentos pessoais', temCj ? cNome+' e '+cjNome : cNome, cardsC);
 
     const rendas = chipVals('c_rendas');
@@ -2573,6 +2606,7 @@ function gerarVeiculo(){
       const cjD = dadosTransf(T.dados);
       cardsC.push({t:cjD[0], d:cjD[1], pessoa:cjNome});
     }
+    if(transf){ const ci = cardIsencao(cNome); if(ci) cardsC.push(ci); }
     html += slideCards('Documentos pessoais', temCj ? cNome+' e '+cjNome : cNome, cardsC);
 
     const rendas = chipVals('c_rendas');
@@ -2707,6 +2741,7 @@ function esteiraFaltas(t){
   const falta = (nome, campo) => { const p = reg(nome); return !p || !String(p[campo]||'').trim(); };
   const lista = (arr, rot) => { const a = arr.filter(Boolean); if(a.length) f.push(rot + ' de ' + a.join(', ')); };
   if(t==='perg' && !avulso && !g('f_renda').value.trim()) f.push('parcela e seguro no Checklist (Financeiro), para o valor da renda mínima aparecer nas perguntas');
+  if(t==='perg' && !avulso && ehTransf() && !novoTitularNome()) f.push('quem fica com a cota: se ainda não sabe, envie o Passo a passo geral (primeiro bloco)');
   if(t==='chk'){
     if(!avulso){
       if(!P.cons) f.push('nome do consorciado');
@@ -2751,9 +2786,11 @@ function gdiTexto(){
   const hoje = new Date(), meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   const local = 'PATO BRANCO, ' + hoje.getDate() + ' DE ' + meses[hoje.getMonth()].toUpperCase() + ' DE ' + hoje.getFullYear();
   /* atual titular (cedente) */
-  let atNome = '', atDoc = '';
-  if(modo==='veiculo'){ atNome = g('v_at_nome').value; atDoc = g('v_at_doc').value; }
-  else { const v = document.querySelector('#vends .subcard'); if(v){ atNome = v.querySelector('.f_tipo').value==='pf' ? v.querySelector('.f_nome').value : v.querySelector('.f_nomepj').value; atDoc = neg(atNome).cpf || ''; } }
+  let atNome = '', atDoc = '', atCj = null;   /* atCj: cônjuge do atual titular (assina o termo de cessão). Veículo: sempre (vazio = perguntar); imóvel: só se o vendedor é casado ou em união */
+  if(modo==='veiculo'){ atNome = g('v_at_nome').value; atDoc = g('v_at_doc').value; if(String(atDoc).replace(/\D/g,'').length!==14) atCj = {n: g('v_at_cj_nome').value, doc: g('v_at_cj_doc').value, email: g('v_at_cj_email').value}; }
+  else { const v = document.querySelector('#vends .subcard'); if(v){ const pf = v.querySelector('.f_tipo').value==='pf'; atNome = pf ? v.querySelector('.f_nome').value : v.querySelector('.f_nomepj').value; atDoc = neg(atNome).cpf || '';
+    const ecV = pf ? (v.querySelector('.v_pf .f_ec')||{}).value : ''; const cjV = (v.querySelector('.f_cjnome')||{}).value || '';
+    if(pf && (ecV==='casado' || ecV==='solteiro_ue')) atCj = {n: cjV, doc: neg(cjV).cpf || ''}; } }
   /* novo titular (cessionário) */
   const nNome = pj ? g('pj_nome').value : g('c_nome').value;
   const nN = neg(nNome);
@@ -2775,6 +2812,8 @@ function gdiTexto(){
   const cess = [
     'CEDENTE (ATUAL TITULAR): ' + U(atNome) + ' — CPF/CNPJ: ' + U(atDoc),
     '  DEMAIS DADOS: DO CADASTRO DA COTA (SE O CADASTRO FOR ANTIGO, CONFIRMAR COM ELE)',
+    ...(atCj ? [(String(atCj.n||'').trim() ? 'CÔNJUGE DO CEDENTE (ASSINA O TERMO DE CESSÃO): ' + U(atCj.n) + ' — CPF: ' + U(atCj.doc) + (modo==='veiculo' ? '   E-MAIL: ' + E(atCj.email) : '')
+                : 'CÔNJUGE DO CEDENTE (ASSINA O TERMO DE CESSÃO): ' + (modo==='veiculo' ? 'SE CASADO(A) OU EM UNIÃO ESTÁVEL, ' : '') + '[PREENCHER]')] : []),
     '',
     'CESSIONÁRIO (NOVO TITULAR): ' + U(nNome),
     (pj ? 'CNPJ: ' : 'CPF: ') + U(nN.cpf) + (pj ? '' : '   NASCIMENTO: ' + U(nN.nasc)),
@@ -3235,6 +3274,7 @@ function limparFormSilencioso(){
   document.querySelector('#v_utz .chip[data-v=aquisicao]').classList.add('on');
   ['pj_socios','devs','vends','anus','slides'].forEach(id=>document.getElementById(id).innerHTML='');
   document.getElementById('pre_texto').value='';
+  document.getElementById('f_isencao').value='';
   document.getElementById('pre_resumo').style.display='none';
   NEG = {pessoas:[]};
   CONF = {};
@@ -3294,6 +3334,25 @@ function procExcluir(nome){
   if(PROC_ATUAL===nome){ PROC_ATUAL=null; procBadge(); try{ localStorage.removeItem('redecon_proc_ultimo'); }catch(e){} }
   procRender();
 }
+/* renomear (ex.: "FULANO PARA A DEFINIR" → "FULANO PARA CICLANO" quando o novo titular é definido); os dados vão juntos */
+function procRenomear(nome){
+  const all = procsAll(); if(!all[nome]) return;
+  let sug = nome;
+  if(PROC_ATUAL===nome && /\bA DEFINIR\b/i.test(nome) && novoTitularNome()) sug = nome.replace(/\bA DEFINIR\b/i, novoTitularNome().toLocaleUpperCase('pt-BR'));
+  const novo = (prompt('Novo nome do processo:', sug) || '').trim();
+  if(!novo || novo===nome) return;
+  if(all[novo]){ alert('Já existe um processo com esse nome. Escolha outro.'); return; }
+  if(PROC_ATUAL===nome) procSalvar();
+  ['redecon_termo_rascunhos','redecon_dps_rascunhos','redecon_dcomp_rascunhos'].forEach(k=>{ try{ const r = JSON.parse(localStorage.getItem(k)) || {}; if(r['p:'+nome] && !r['p:'+novo]){ r['p:'+novo] = r['p:'+nome]; delete r['p:'+nome]; if(r['p:'+novo] && typeof r['p:'+novo]==='object') r['p:'+novo].processo = novo; localStorage.setItem(k, JSON.stringify(r)); } }catch(e){} });   /* guarda o que está na tela antes de mudar o nome */
+  const o = procsAll()[nome];
+  const capaEraNome = !!(o.p && String(o.p.nome||'').trim()===nome);   /* a capa só acompanha se era igual ao nome do processo */
+  if(capaEraNome) o.p.nome = novo;
+  const all2 = procsAll(); all2[novo] = o; delete all2[nome];
+  store.set('redecon_procs', all2);
+  if(window._fbSalvarChecklists) window._fbSalvarChecklists(all2);
+  if(PROC_ATUAL===nome){ PROC_ATUAL = novo; try{ localStorage.setItem('redecon_proc_ultimo', novo); }catch(e){} if(capaEraNome) document.getElementById('p_nome').value = novo; procBadge(); }
+  procRender();
+}
 function procExportar(nome){
   const all = procsAll(); const o = all[nome]; if(!o) return;
   const blob = new Blob([JSON.stringify(o,null,1)], {type:'application/json'});
@@ -3335,6 +3394,7 @@ function procRender(){
     return `<div class="subcard" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <div style="flex:1;min-width:200px"><b>${escHTMLPainel(n)}</b>${atual}<br><span class="hint">${escHTMLPainel(info)}</span></div>
       <button class="btn btn-coral" onclick="procAbrir('${q}')">Abrir</button>
+      <button class="btn btn-light" onclick="procRenomear('${q}')">✏️ Renomear</button>
       <button class="btn btn-light" onclick="procExportar('${q}')">Exportar .json</button>
       <button class="btn btn-light" onclick="procExcluir('${q}')">🗑</button>
     </div>`;
@@ -3489,11 +3549,45 @@ ${linhasEC.join('\n')}
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
     b2 = `*Sobre o veículo e o seu cadastro* 🚗
 • O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
-• Algum dado do seu cadastro mudou desde a contratação (estado civil, endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
+• Você é casado(a) ou vive em união estável? Se sim, me passe o nome completo, o CPF e o e-mail do cônjuge: ele(a) também assina o termo de transferência, de forma digital.
+• Algum outro dado do seu cadastro mudou desde a contratação (endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
   } else {
     b2 = pergBloco2Veic();
   }
   pergMostrarBloco2(b2);
+  /* Passo a passo geral (transferência): sem nomes, para mandar antes de saber quem fica com a cota (Fhellype, 04/12/2026) */
+  const iTransfG = modo==='imovel' && chipVals('p_utz').includes('transf_bem');
+  document.getElementById('perg_geral_wrap').classList.toggle('hide', !(vTransfP || iTransfG));
+  document.getElementById('perg_geral').textContent = (vTransfP || iTransfG) ? pergPassoGeral(vTransfP ? 'veiculo' : 'imovel') : '';
+}
+function pergPassoGeral(modo){
+  const tv = taxaTransfValor();
+  const taxa = 'Taxa de transferência: 1% do valor atual do bem de referência da cota' + (tv ? ' (hoje ' + tv.taxa + ')' : '') + (modo==='veiculo' ? ', por boleto' : '') + '. É paga pelo novo titular, salvo outro acordo entre vocês. Pode haver isenção entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios.';
+  if(modo==='veiculo') return `*Transferência da cota contemplada com o veículo já entregue* 🚗
+Segue o passo a passo geral:
+
+1. Quem vai ficar com a cota responde algumas perguntas rápidas (pessoa física ou empresa, estado civil e renda). Com as respostas, eu mando a lista de documentos só do caso dele(a).
+2. Documentos: os do novo titular (pessoais, de renda e a declaração de saúde do seguro) e os do veículo (CRLV digital, 4 fotos e o valor da negociação).
+3. A administradora analisa e envia os termos da transferência para assinatura digital do atual e do novo titular. Se o atual titular for casado ou viver em união estável, o cônjuge também assina o termo de transferência. ${taxa}
+4. Análise do cadastro do novo titular e vistoria digital do veículo.
+5. Aprovado: o novo titular assina o contrato, o gravame passa para o nome dele(a) e o veículo é transferido no DETRAN, com o ATPV-e assinado pelos dois.
+
+Para já ir adiantando:
+• Se houver parcela em atraso, é só regularizar: a administradora só inicia a transferência com as parcelas em dia.
+• Multas, IPVA e licenciamento precisam estar quitados para a transferência no DETRAN.
+• Me passe o *nome completo e o WhatsApp de quem vai ficar com a cota*. Eu envio as perguntas direto para ele(a). 😊`;
+  return `*Transferência da cota contemplada com o imóvel já entregue* 🏠
+Segue o passo a passo geral:
+
+1. Quem vai ficar com a cota responde algumas perguntas rápidas (estado civil, renda e restrição no nome). Com as respostas, eu mando a lista de documentos só do caso dele(a).
+2. Documentos: os do novo titular, os do atual titular e os do imóvel.
+3. Termo de transferência para assinatura digital das partes (o atual titular, o cônjuge dele, se for casado ou viver em união estável, e o novo titular). ${taxa}
+4. Análise do cadastro do novo titular pela administradora.
+5. Processo de compra e venda do imóvel, com vistoria, contrato e registro no Registro de Imóveis, sem pagamento ao atual titular.
+
+Para já ir adiantando:
+• Se houver parcela em atraso, é só regularizar: a administradora só inicia a transferência com as parcelas em dia.
+• Me passe o *nome completo e o WhatsApp de quem vai ficar com a cota*. Eu envio as perguntas direto para ele(a). 😊`;
 }
 function copiarPerg(id){
   const txt=document.getElementById(id).textContent;
@@ -3828,6 +3922,10 @@ function criarProcessoNoAcompanhamento(modo, btnEl){
     subtipo = vu==='reembolso' ? 'Reembolso' : vu==='transf_bem' ? 'Transferência com bem entregue' : 'Compra';
   }
 
+  if(subtipo==='Transferência com bem entregue' && (!novoTitularNome() || /\bA DEFINIR\b/i.test(nome))){
+    alert('Defina primeiro quem fica com a cota: preencha o novo titular e, se o processo foi criado como "… PARA A DEFINIR", use ✏️ Renomear na aba Processos. Depois crie o processo no acompanhamento.');
+    return;
+  }
   const btn = btnEl || null;
   const textoOriginal = btn ? btn.textContent : '';
   if(btn){ btn.disabled = true; btn.textContent = '⏳ Criando processo…'; }
@@ -4353,7 +4451,7 @@ function coletarForm(){
     i:{tipo:chipVals('i_tipo')[0]||'urbano', id:g('i_id').value, cond:g('i_cond').value, condnome:g('i_condnome').value, aptobox:g('i_aptobox').checked, garagem:g('i_garagem').checked,
        menos1:g('i_menos1').checked, aberta1:g('i_aberta1').checked, origem:g('i_origem').value, obs:g('i_obs').value,
        termoDesc:g('i_termo_desc').value, termoMat:g('i_termo_mat').value, termoLv:g('i_termo_lv').value, termoFls:g('i_termo_fls').value, termoRi:g('i_termo_ri').value},
-    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value, atNome:g('v_at_nome').value, atDoc:g('v_at_doc').value, fab:g('v_fab').value, mod:g('v_mod').value, chassi:g('v_chassi').value, ano:g('v_ano').value, placa:g('v_placa').value, bemref:g('f_bemref').value},
+    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value, atNome:g('v_at_nome').value, atDoc:g('v_at_doc').value, fab:g('v_fab').value, mod:g('v_mod').value, chassi:g('v_chassi').value, ano:g('v_ano').value, placa:g('v_placa').value, bemref:g('f_bemref').value, atCjNome:g('v_at_cj_nome').value, atCjDoc:g('v_at_cj_doc').value, atCjEmail:g('v_at_cj_email').value, isencao:g('f_isencao').value},
     fin:{parcela:g('f_parcela').value, seguro:g('f_seguro').value, renda:g('f_renda').value, fundo:g('f_fundo').value, valbem:g('f_valbem').value},
     neg: NEG,
     conf: CONF,
@@ -4376,7 +4474,7 @@ function aplicarForm(o){
     g('a_pre77').checked=!!a.pre77; setChips('a_tipo',[a.tipo||'pf']); sv('a_pj_regime',a.pjRegime); sv('a_pj_seguro',a.pjSeguro);
     g('a_pj_sociodps').value=a.pjSocioDps||''; g('a_pj_socios').value=a.pjSocios||''; g('a_bancarios').checked=!!a.bancarios; g('a_semrenda').checked=!!a.semRenda; } setChips('c_tipo',[o.c.tipo]); setChips('c_rendas',o.c.rendas);
   setChips('cj_rendas',o.cj.rendas); setChips('i_tipo',[o.i.tipo]); setChips('v_cond',[o.v.cond]); setChips('v_utz',[(o.v&&o.v.utz)||'aquisicao']);
-  { const vv = o.v || {}; [['v_at_nome','atNome'],['v_at_doc','atDoc'],['v_fab','fab'],['v_mod','mod'],['v_chassi','chassi'],['v_ano','ano'],['v_placa','placa'],['f_bemref','bemref']].forEach(([id,k])=>{ const el=document.getElementById(id); if(el) el.value = vv[k] || ''; }); }
+  { const vv = o.v || {}; [['v_at_nome','atNome'],['v_at_doc','atDoc'],['v_fab','fab'],['v_mod','mod'],['v_chassi','chassi'],['v_ano','ano'],['v_placa','placa'],['f_bemref','bemref'],['v_at_cj_nome','atCjNome'],['v_at_cj_doc','atCjDoc'],['v_at_cj_email','atCjEmail'],['f_isencao','isencao']].forEach(([id,k])=>{ const el=document.getElementById(id); if(el) el.value = vv[k] || ''; }); }
   g('p_nome').value=o.p.nome; g('p_grupo').value=o.p.grupo||''; g('p_cota').value=o.p.cota||''; g('p_data').value=o.p.data; g('p_valor').value=MoedaBR.normalizar(o.p.valor);
   g('c_nome').value=o.c.nome; g('c_ec').value=o.c.ec; g('c_regime').value=o.c.regime; g('c_pre77').checked=o.c.pre77; g('c_emp_regime').value=o.c.empRegime;
   g('cj_nome').value=o.cj.nome; g('cj_renda_on').checked=o.cj.rendaOn; g('cj_emp_regime').value=o.cj.empRegime;
@@ -4576,6 +4674,7 @@ function limparTudo(){
   document.getElementById('vends').innerHTML='';
   document.getElementById('anus').innerHTML='';
   document.getElementById('slides').innerHTML='';
+  document.getElementById('f_isencao').value='';
   AJ = ajVazio(); AJ_ORIG = null;
   document.getElementById('vazio').style.display='block';
   onFormChange();
