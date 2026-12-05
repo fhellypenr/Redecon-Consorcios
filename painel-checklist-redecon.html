@@ -701,7 +701,7 @@
         <div class="field" style="flex:1"><label>Seguro prestamista (R$)</label><input type="text" id="f_seguro" data-moeda inputmode="decimal" placeholder="Ex.: 129,40"></div>
       </div>
       <div class="field"><label>Renda mínima a comprovar (R$) — calculada: (parcela + seguro) × 3, ajustável</label><input type="text" id="f_renda" data-moeda inputmode="decimal" placeholder="Preenchida automaticamente"><div class="hint" id="f_renda_hint"></div></div>
-      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1%) aparece com o valor exato nas custas do novo titular.</div><label style="margin-top:8px">Isenção da taxa de transferência</label><select id="f_isencao"><option value="">Sem isenção</option><option value="parentesco">Parentesco com o atual titular (cônjuge, pai ou filho)</option><option value="socios">Pessoa física e empresa dos mesmos sócios</option></select><div class="hint">Marque pela resposta do cliente (no veículo, vem do Bloco 1 das Perguntas). O checklist do novo titular pede o comprovante (certidão ou contrato social) e as custas avisam que a isenção depende da administradora.</div></div>
+      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1% do bem de referência atual, imóvel e veículo) aparece com o valor exato nas custas do novo titular.</div><label style="margin-top:8px">Isenção da taxa de transferência</label><select id="f_isencao"><option value="">Sem isenção</option><option value="parentesco">Parentesco com o atual titular (cônjuge, pai ou filho)</option><option value="socios">Pessoa física e empresa dos mesmos sócios</option></select><div class="hint">Marque pela resposta do cliente (vem do Bloco 1 das Perguntas). O checklist do novo titular pede o comprovante (certidão ou contrato social) e as custas avisam que a isenção depende da administradora.</div></div>
       <div id="fin_bem_wrap">
         <div class="field"><label id="f_fundo_label">Fundo comum (R$)</label><input type="text" id="f_fundo" data-moeda inputmode="decimal" placeholder="Ex.: 400.000,00"></div>
         <div class="field"><label id="f_valbem_label">Valor mínimo do imóvel (R$) — calculado: igual ao fundo comum, ajustável</label><input type="text" id="f_valbem" data-moeda inputmode="decimal" placeholder="Preenchido automaticamente"></div>
@@ -886,7 +886,7 @@
           <div class="field" style="flex:1"><input type="text" id="v_ano" placeholder="Ano/modelo"></div>
           <div class="field" style="flex:1"><input type="text" id="v_placa" class="maiusc" placeholder="Placa"></div>
         </div>
-        <div class="hint">Usados no botão "🧾 Dados para o GDI". Os outros dados do atual titular vêm do cadastro da cota. O cônjuge do atual titular vem da resposta do Bloco 2 das Perguntas.</div>
+        <div class="hint">Usados no botão "🧾 Dados para o GDI". Os outros dados do atual titular vêm do cadastro da cota. O nome do cônjuge do atual titular vem do Bloco 2 das Perguntas. Se ficarem vazios aqui, o CPF sai das Negativas e o e-mail sai do card "Dados do cônjuge do atual titular" conferido no checklist.</div>
       </div>
       <div class="hint" id="v_regras_hint">Regras internas do bem (não vão no checklist): quitado, sem alienação, sem sinistro, sem leilão, sem remarcação de chassi/motor e dentro do limite de anos do regulamento.</div>
     </div>
@@ -1251,7 +1251,9 @@ const T = {
   crnm: ['CRNM (Carteira de Registro Nacional Migratório)','Dentro da validade. Enviar desmaterializada (autenticada digitalmente em Tabelionato), frente e verso. Se tiver CNH brasileira, pode enviar a CNH digital no lugar.'],
   dadosNovoTitular: ['Dados do novo titular (termo de transferência)','Informar telefone, e-mail, profissão, renda mensal, cidade de nascimento e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
   dadosNovoTitularVeic: ['Dados do novo titular (termo de transferência)','Informar telefone, e-mail, profissão, renda mensal, cidade de nascimento e endereço completo com CEP. O regime de bens e a data do casamento ou da união são tirados da certidão ou da escritura enviada.'],
+  dadosCjAtual: ['Dados do cônjuge do atual titular','Informar telefone, e-mail e profissão. Nome, CPF e RG saem da CNH. São usados para atualizar o cadastro na administradora e para a assinatura digital do termo de transferência.'],
   dadosAtualTitular: ['Dados do atual titular (termo de transferência)','Informar telefone, e-mail, profissão e endereço completo com CEP. Se casado(a), informar também o regime de bens e a data do casamento.'],
+  dadosAtualTitularCasal: ['Dados do atual titular (termo de transferência)','Informar, de cada um, telefone, e-mail e profissão; o endereço completo com CEP; e o regime de bens e a data do casamento ou da união. O e-mail do cônjuge é exigido pela administradora para o cadastro.'],
 };
 /* Transferência com bem entregue: troca a CNH pela CRNM (estrangeiro residente) e os "Dados pessoais" pelos dados do termo */
 function ajustaDocsTransf(lista, o){
@@ -1429,10 +1431,12 @@ const ISENCAO_TXT = {parentesco:'parentesco com o atual titular (cônjuge, pai o
 function isencaoTransf(){ const v = (document.getElementById('f_isencao')||{}).value || ''; if(v==='parentesco' && (chipVals('c_tipo')[0]||'pf')==='pj') return ''; return ISENCAO_TXT[v] ? v : ''; }   /* parentesco não se aplica a empresa */
 function taxaTransfTexto(modo){
   const tv = taxaTransfValor();
+  /* cota contemplada: 1% do bem de referência atual, no imóvel e no veículo (HS, via Fhellype, 05/12/2026) */
+  const veic = modo==='veiculo';
   const valor = tv ? ' No seu processo: ' + tv.taxa + ' (1% de ' + tv.bem + ').' : '';
   const isen = isencaoTransf();
-  if(isen) return 'Neste processo será pedida a isenção da taxa por ' + ISENCAO_TXT[isen] + '. A isenção depende da análise da administradora; se não for concedida, a taxa é de 1% do valor do bem de referência atual da cota' + ', paga pelo novo titular' + (modo==='veiculo' ? ', por boleto' : '') + ', salvo outro acordo entre as partes.' + escHTMLPainel(valor);
-  return '1% do valor do bem de referência atual da cota, lançada pela administradora' + (modo==='veiculo' ? ' e paga por boleto' : '') + '.' + escHTMLPainel(valor) + ' Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).';
+  if(isen) return 'Neste processo será pedida a isenção da taxa por ' + ISENCAO_TXT[isen] + '. A isenção depende da análise da administradora; se não for concedida, a taxa é de 1% do valor do bem de referência atual da cota, paga pelo novo titular' + (veic ? ', por boleto' : '') + ', salvo outro acordo entre as partes.' + escHTMLPainel(valor);
+  return '1% do valor do bem de referência atual da cota, lançada pela administradora' + (veic ? ' e paga por boleto' : '') + '.' + escHTMLPainel(valor) + ' Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).';
 }
 /* card do comprovante da isenção (novo titular pessoa física; se o novo titular é a empresa, o contrato social já está na lista dela) */
 function cardIsencao(pessoa){
@@ -1558,7 +1562,9 @@ const WIDE_LIMIT = 300; // caracteres: acima disso o card ocupa a largura toda
 /* ===================== TEMPLATES DE DOCUMENTOS (padronização por nome do card) ===================== */
 let DOC_TEMPLATES_OVERRIDE = {};
 function cardHTML(pessoa, t, dsc){
-  if(DOC_TEMPLATES_OVERRIDE[t]) dsc = DOC_TEMPLATES_OVERRIDE[t];
+  /* nomes e títulos digitados entram escapados; a descrição pode ter HTML dos modelos (ex.: <strong>), por isso o texto digitado nela é escapado onde é montado */
+  if(DOC_TEMPLATES_OVERRIDE[t]) dsc = escHTMLPainel(DOC_TEMPLATES_OVERRIDE[t]);
+  t = escHTMLPainel(t); pessoa = escHTMLPainel(pessoa);
   const wide = (dsc||'').length > WIDE_LIMIT;
   return `<div class="doc${wide?' wide':''}" id="cd${++CARDSEQ}">
     <div class="strip"></div>
@@ -1660,6 +1666,7 @@ function mergeCards(cards){
   return out;
 }
 function slideCards(titulo, sub, cards){
+  titulo = escHTMLPainel(titulo); sub = escHTMLPainel(sub);
   const unificados = mergeCards(cards);
   const ordenados = [...unificados].sort((a,b)=> ((a.d||'').length>WIDE_LIMIT?1:0) - ((b.d||'').length>WIDE_LIMIT?1:0));
   return `<div class="slide">
@@ -1683,6 +1690,7 @@ function arcsSvg(){
 </svg>`;
 }
 function slideCapa(eyebrow, titulo, nome, papel, credito){
+  eyebrow = escHTMLPainel(eyebrow); titulo = escHTMLPainel(titulo); nome = escHTMLPainel(nome); papel = escHTMLPainel(papel); credito = escHTMLPainel(credito);
   return `<div class="slide dark">
     ${arcsSvg()}
     <div class="capa-content">
@@ -1761,7 +1769,7 @@ function nomeCapaConsorciado(transf){
   if(!transf) return pNome || '[Nome]';
   const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
   const n = (pj ? g('pj_nome').value.trim() : g('c_nome').value.trim());
-  return n ? escHTMLPainel(n) : (pNome || '[Nome]');
+  return n || pNome || '[Nome]';
 }
 /* transferência: o checklist só sai quando se sabe quem fica com a cota (Fhellype, 04/12/2026) */
 function novoTitularNome(){ const g = id => document.getElementById(id); return ((chipVals('c_tipo')[0]||'pf')==='pj' ? g('pj_nome').value : g('c_nome').value).trim(); }
@@ -1837,7 +1845,7 @@ function gerar(manual){
     if(seguro==='excluir') cardsE.push({t:'Exclusão do seguro prestamista', d:'Será emitido pela Redecon e enviado para assinatura do sócio administrador.', pessoa:pjNome});
     else {
       cardsE.push({t:'Termo de indicação de sócio', d:'Indicação do sócio que assinará a DPS do seguro prestamista.', pessoa:pjNome});
-      cardsE.push({t:'Declaração de saúde (DPS)', d:'Em nome do sócio indicado'+(document.getElementById('pj_socio_dps').value?' ('+document.getElementById('pj_socio_dps').value+')':'')+'. Será emitida pela Redecon e encaminhada para assinatura.', pessoa:pjNome});
+      cardsE.push({t:'Declaração de saúde (DPS)', d:'Em nome do sócio indicado'+(document.getElementById('pj_socio_dps').value?' ('+escHTMLPainel(document.getElementById('pj_socio_dps').value)+')':'')+'. Será emitida pela Redecon e encaminhada para assinatura.', pessoa:pjNome});
     }
     cardsE.push({t:'Certidão simplificada da Junta Comercial', d:'Atualizada — validade de 30 dias.', pessoa:pjNome});
     cardsE.push({t:'Contrato Social ou Consolidação', d:'Com as alterações posteriores, se houver. Via eletrônica ou desmaterializada.', pessoa:pjNome});
@@ -1874,10 +1882,10 @@ function gerar(manual){
     const tituloMatriculaPrincipal = temGaragemSeparada
       ? (document.getElementById('i_aptobox').checked ? 'Matrícula do apartamento' : 'Matrícula do imóvel')
       : 'Matrícula de inteiro teor';
-    cardsImovel.push({t:tituloMatriculaPrincipal, d:(iObs? iObs+'. ':'')+'Certidão atualizada, obtida no Registro de Imóveis, completa, frente e verso.'+(transf?' Deve constar a alienação fiduciária à HS Consórcios em nome do titular atual.':'')});
+    cardsImovel.push({t:tituloMatriculaPrincipal, d:(iObs? escHTMLPainel(iObs)+'. ':'')+'Certidão atualizada, obtida no Registro de Imóveis, completa, frente e verso.'+(transf?' Deve constar a alienação fiduciária à HS Consórcios em nome do titular atual.':'')});
     if(document.getElementById('i_aberta1').checked){
       const nOrig = document.getElementById('i_origem').value.trim();
-      cardsImovel.push({t:'Matrícula de origem', d:'Enviar digitalizada a matrícula'+(nOrig?' de nº '+nOrig:'')+', da qual o imóvel foi originado — exigida por tratar-se de matrícula aberta há menos de 1 ano.'});
+      cardsImovel.push({t:'Matrícula de origem', d:'Enviar digitalizada a matrícula'+(nOrig?' de nº '+escHTMLPainel(nOrig):'')+', da qual o imóvel foi originado — exigida por tratar-se de matrícula aberta há menos de 1 ano.'});
     }
     if(temGaragemSeparada) cardsImovel.push({t:'Matrícula da vaga de garagem', d:'Certidão de inteiro teor atualizada da matrícula da garagem (registrada separadamente).'});
     if(document.getElementById('i_menos1').checked) cardsImovel.push({t:'Escritura de compra e venda', d:'Exigida por tratar-se de imóvel adquirido há menos de 1 ano (cópia simples) — ou outro título aquisitivo.'});
@@ -1885,10 +1893,10 @@ function gerar(manual){
     if(!document.getElementById('i_aptobox').checked) cardsImovel.push({t:'Planta de quadra e lote', d:'Emitida pela Prefeitura, com assinatura/carimbo do responsável técnico e sem rasuras.'});
     cardsImovel.push({t:'Certidão Negativa de Tributos Municipais', d:'Emitida pela Prefeitura Municipal, mencionando quadra/lote e/ou matrícula do imóvel (IPTU).'});
   } else {
-    cardsImovel.push({t:'Matrícula de inteiro teor', d:(iObs? iObs+'. ':'')+'Certidão atualizada, completa, frente e verso, com averbação do georreferenciamento e certificação do INCRA.'});
+    cardsImovel.push({t:'Matrícula de inteiro teor', d:(iObs? escHTMLPainel(iObs)+'. ':'')+'Certidão atualizada, completa, frente e verso, com averbação do georreferenciamento e certificação do INCRA.'});
     if(document.getElementById('i_aberta1').checked){
       const nOrigR = document.getElementById('i_origem').value.trim();
-      cardsImovel.push({t:'Matrícula de origem', d:'Enviar digitalizada a matrícula'+(nOrigR?' de nº '+nOrigR:'')+', da qual o imóvel foi originado — exigida por tratar-se de matrícula aberta há menos de 1 ano.'});
+      cardsImovel.push({t:'Matrícula de origem', d:'Enviar digitalizada a matrícula'+(nOrigR?' de nº '+escHTMLPainel(nOrigR):'')+', da qual o imóvel foi originado — exigida por tratar-se de matrícula aberta há menos de 1 ano.'});
     }
     if(document.getElementById('i_menos1').checked) cardsImovel.push({t:'Escritura de compra e venda', d:'Exigida por tratar-se de imóvel adquirido há menos de 1 ano (cópia simples) — ou outro título aquisitivo.'});
     cardsImovel.push({t:'CND do imóvel rural — Receita Federal (ITR)', d:'Certidão negativa emitida no site da Receita Federal, com o número do NIRF individualizado.'});
@@ -2024,11 +2032,13 @@ function gerar(manual){
           else [[n, vCrnm],[cjV, vCjCrnm]].forEach(([pn, ehCrnm])=>{ const id = ehCrnm ? T.crnm : T.cnh; cardsV.push({t:id[0], d:id[1], pessoa:pn}); });
           cardsV.push({t:'Comprovante de residência', d:T.residencia[1], pessoa:casal});
           if(!transf) cardsV.push({t:T.bancarios[0], d:T.bancarios[1], pessoa:n});
-          const dV = transf ? T.dadosAtualTitular : T.dados;
+          const dV = transf ? T.dadosAtualTitularCasal : T.dados;
           cardsV.push({t:dV[0], d:dV[1], pessoa:casal});
           html += slideCards('Documentos pessoais', casal, cardsV);
         } else {
           const cardsV = ajustaDocsTransf(docsPessoais(ecV, {bancarios:!transf}), {crnm: !!v.querySelector('.f_crnm')?.checked, dados: transf ? T.dadosAtualTitular : null}).map(d=>({t:d[0],d:d[1],pessoa:n}));
+          /* transferência: o cônjuge entra no cadastro e a administradora exige o e-mail dele(a) (HS, via Fhellype, 05/12/2026) */
+          if(transf && (ecV==='casado'||ecV==='solteiro_ue')) cardsV.push({t:'Cônjuge do atual titular', d:'CNH digital do cônjuge e o telefone, o e-mail e a profissão dele(a). O e-mail do cônjuge é exigido pela administradora para o cadastro.', pessoa:n});
           html += slideCards('Documentos pessoais', n, cardsV);
         }
       } else {
@@ -2063,7 +2073,7 @@ function gerar(manual){
           {t:'Procuração pública', d:'Lavrada em Tabelionato, enviada de forma desmaterializada ou com assinatura digital (autenticada digitalmente). Os poderes da procuração serão analisados pela administradora para validar a representação no processo.', pessoa:pN},
         ];
         docsPessoais(pEc, {}).forEach(dd=>cardsP.push({t:dd[0], d:dd[1], pessoa:pN}));
-        if(!transf) cardsP.push({t:'Observação — pagamento', d:'O procurador assina e acompanha o processo, mas o pagamento será realizado ao proprietário do imóvel — os dados bancários permanecem em nome de '+nomeVend+'.', pessoa:pN});
+        if(!transf) cardsP.push({t:'Observação — pagamento', d:'O procurador assina e acompanha o processo, mas o pagamento será realizado ao proprietário do imóvel — os dados bancários permanecem em nome de '+escHTMLPainel(nomeVend)+'.', pessoa:pN});
         html += slideCards('Procurador — Documentos', pN+' · representa '+nomeVend, cardsP);
       }
     });
@@ -2625,7 +2635,7 @@ function gerarVeiculo(){
     if(seguro==='excluir') cardsE.push({t:'Exclusão do seguro prestamista', d:'Será emitido pela Redecon e enviado para assinatura do sócio administrador.', pessoa:pjNome});
     else {
       cardsE.push({t:'Termo de indicação de sócio', d:'Indicação do sócio que assinará a DPS do seguro prestamista.', pessoa:pjNome});
-      cardsE.push({t:'Declaração de saúde (DPS)', d:'Em nome do sócio indicado'+(document.getElementById('pj_socio_dps').value?' ('+document.getElementById('pj_socio_dps').value+')':'')+'. Será emitida pela Redecon e encaminhada para assinatura.', pessoa:pjNome});
+      cardsE.push({t:'Declaração de saúde (DPS)', d:'Em nome do sócio indicado'+(document.getElementById('pj_socio_dps').value?' ('+escHTMLPainel(document.getElementById('pj_socio_dps').value)+')':'')+'. Será emitida pela Redecon e encaminhada para assinatura.', pessoa:pjNome});
     }
     cardsE.push({t:'Certidão simplificada da Junta Comercial', d:'Atualizada — validade de 30 dias.', pessoa:pjNome});
     cardsE.push({t:'Contrato Social ou Consolidação', d:'Com as alterações posteriores, se houver. Via eletrônica ou desmaterializada.', pessoa:pjNome});
@@ -2663,6 +2673,17 @@ function gerarVeiculo(){
   /* transferência: o cadastro do atual titular permanece; o que mudou vai na aba Perguntas; a vistoria é recebida pela Redecon (Fhellype, 04/12/2026) */
   if(!transf && document.getElementById('v_vendpj').checked){
     docs.forEach(c=>{ if(c.t==='Dados do vendedor') c.d += '\nComo o vendedor é Pessoa Jurídica, informar também o nome completo e o CPF do sócio administrador.'; });
+  }
+  /* transferência: o cônjuge do atual titular entra no cadastro da administradora (HS, via Fhellype, 05/12/2026): CNH e dados de cadastro.
+     Atual titular empresa (CNPJ): não se aplica. Sem o nome do cônjuge ainda: card condicional. */
+  if(transf && String(document.getElementById('v_at_doc').value||'').replace(/\D/g,'').length!==14){
+    const atCjN = (document.getElementById('v_at_cj_nome').value||'').trim();
+    if(atCjN){
+      docs.push({t:'CNH digital', d:T.cnh[1], pessoa:'Cônjuge: '+atCjN});
+      docs.push({t:T.dadosCjAtual[0], d:T.dadosCjAtual[1], pessoa:'Cônjuge: '+atCjN});
+    } else {
+      docs.push({t:'Cônjuge do atual titular (se casado ou em união estável)', d:'Se o atual titular for casado(a) ou viver em união estável: CNH digital do cônjuge e o telefone, o e-mail e a profissão dele(a). São usados para atualizar o cadastro na administradora e para a assinatura digital do termo de transferência.'});
+    }
   }
   if(document.getElementById('v_temproc').checked){
     const pN=(document.getElementById('v_procnome').value||'').trim()||'Procurador';
@@ -2787,10 +2808,10 @@ function gdiTexto(){
   const local = 'PATO BRANCO, ' + hoje.getDate() + ' DE ' + meses[hoje.getMonth()].toUpperCase() + ' DE ' + hoje.getFullYear();
   /* atual titular (cedente) */
   let atNome = '', atDoc = '', atCj = null;   /* atCj: cônjuge do atual titular (assina o termo de cessão). Veículo: sempre (vazio = perguntar); imóvel: só se o vendedor é casado ou em união */
-  if(modo==='veiculo'){ atNome = g('v_at_nome').value; atDoc = g('v_at_doc').value; if(String(atDoc).replace(/\D/g,'').length!==14) atCj = {n: g('v_at_cj_nome').value, doc: g('v_at_cj_doc').value, email: g('v_at_cj_email').value}; }
+  if(modo==='veiculo'){ atNome = g('v_at_nome').value; atDoc = g('v_at_doc').value; if(String(atDoc).replace(/\D/g,'').length!==14){ const cjN = g('v_at_cj_nome').value, cjD = dados(/^dados do c[oô]njuge do atual titular/i, 'Cônjuge: '+String(cjN).trim()); atCj = {n: cjN, doc: g('v_at_cj_doc').value || neg(cjN).cpf || cjD.cpf || '', email: g('v_at_cj_email').value || cjD.email || ''}; } }
   else { const v = document.querySelector('#vends .subcard'); if(v){ const pf = v.querySelector('.f_tipo').value==='pf'; atNome = pf ? v.querySelector('.f_nome').value : v.querySelector('.f_nomepj').value; atDoc = neg(atNome).cpf || '';
     const ecV = pf ? (v.querySelector('.v_pf .f_ec')||{}).value : ''; const cjV = (v.querySelector('.f_cjnome')||{}).value || '';
-    if(pf && (ecV==='casado' || ecV==='solteiro_ue')) atCj = {n: cjV, doc: neg(cjV).cpf || ''}; } }
+    if(pf && (ecV==='casado' || ecV==='solteiro_ue')) atCj = {n: cjV, doc: neg(cjV).cpf || '', email: (dados(/^dados do atual titular/i, cjV).email || '')}; } }   /* imóvel: a HS exige o e-mail do cônjuge para o cadastro (05/12/2026) */
   /* novo titular (cessionário) */
   const nNome = pj ? g('pj_nome').value : g('c_nome').value;
   const nN = neg(nNome);
@@ -2812,7 +2833,7 @@ function gdiTexto(){
   const cess = [
     'CEDENTE (ATUAL TITULAR): ' + U(atNome) + ' — CPF/CNPJ: ' + U(atDoc),
     '  DEMAIS DADOS: DO CADASTRO DA COTA (SE O CADASTRO FOR ANTIGO, CONFIRMAR COM ELE)',
-    ...(atCj ? [(String(atCj.n||'').trim() ? 'CÔNJUGE DO CEDENTE (ASSINA O TERMO DE CESSÃO): ' + U(atCj.n) + ' — CPF: ' + U(atCj.doc) + (modo==='veiculo' ? '   E-MAIL: ' + E(atCj.email) : '')
+    ...(atCj ? [(String(atCj.n||'').trim() ? 'CÔNJUGE DO CEDENTE (ASSINA O TERMO DE CESSÃO): ' + U(atCj.n) + ' — CPF: ' + U(atCj.doc) + '   E-MAIL: ' + E(atCj.email)
                 : 'CÔNJUGE DO CEDENTE (ASSINA O TERMO DE CESSÃO): ' + (modo==='veiculo' ? 'SE CASADO(A) OU EM UNIÃO ESTÁVEL, ' : '') + '[PREENCHER]')] : []),
     '',
     'CESSIONÁRIO (NOVO TITULAR): ' + U(nNome),
@@ -3256,6 +3277,100 @@ function tipoModalCancelar(){
   _tipoModalCallback = null;
 }
 function procsAll(){ return store.get('redecon_procs') || {}; }
+/* ===================== SINCRONIZAÇÃO COM A NUVEM (05/12/2026) =====================
+   Antes: ao abrir, juntava local + nuvem e cada gravação mandava a lista inteira; excluído ou renomeado num computador voltava pelo outro,
+   e um computador com a lista antiga aberta apagava o que o outro tinha mudado.
+   Agora:
+   - cada processo leva _ts (hora da última mudança real); abrir ou gerar sem mudar nada não grava;
+   - exclusão e renomeação deixam registro (excluidos: nome → hora), que vai junto para a nuvem;
+   - a gravação lê a nuvem e junta em 3 vias, campo a campo, a partir da última versão que veio da nuvem (redecon_procs_base):
+     fica o que só um lado mudou; se os dois mudaram a mesma coisa, vale o mais novo e o outro vai para o backup local
+     (redecon_procs_descartados, nada se perde). Tudo numa transação do Firestore. */
+function syncExclLocal(){ return store.get('redecon_procs_excl') || {}; }
+function syncExcluir(nome){ const e = syncExclLocal(); e[nome] = Date.now(); store.set('redecon_procs_excl', e); }
+function syncJuntarExcl(a, b){ const o = Object.assign({}, a||{}); Object.entries(b||{}).forEach(([k,v])=>{ if(!(o[k] >= v)) o[k] = v; }); return o; }
+function syncJ(x){ return JSON.stringify(x === undefined ? null : x); }
+function syncSemMeta(o){ if(!o || typeof o !== 'object') return o; const c = Object.assign({}, o); delete c._ts; delete c._salvoEm; delete c._criado; return c; }
+function syncBase(){ return store.get('redecon_procs_base') || {}; }
+/* a = versão que vence em conflito (mais nova), b = a outra, base = ancestral comum (pode faltar) */
+function syncMerge3(base, a, b, c, temBase){
+  if(temBase === undefined) temBase = base !== undefined;   /* dentro de um objeto que existe na base, campo ausente conta como "vazio na base" */
+  const ja = syncJ(a), jb = syncJ(b);
+  if(ja === jb) return a;
+  if(temBase){ const jo = syncJ(base); if(jb === jo) return a; if(ja === jo) return b; }
+  const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if(temBase && obj(a) && obj(b) && obj(base)){
+    const o = {};
+    new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(base)]).forEach(k=>{ const v = syncMerge3(base[k], a[k], b[k], c, true); if(v !== undefined) o[k] = v; });
+    return o;
+  }
+  if(temBase && Array.isArray(a) && Array.isArray(b) && Array.isArray(base)){
+    return syncMerge3Lista(base, a, b, c, syncMerge3Chaves(base, a, b));   /* junta item a item (por id/nome ou pelo conteúdo), inclusive item incluído ou excluído de um lado só */
+  }
+  c.n++;
+  return a;
+}
+/* chave de cada item da lista (id ou nome; repetido ganha #2, #3...); null se a lista não tem itens identificáveis */
+function syncMerge3Chaves(...listas){
+  const campo = ['id','nome'].find(f=>listas.every(l=>l.every(x=>x && typeof x === 'object' && !Array.isArray(x) && (typeof x[f] === 'string' || typeof x[f] === 'number'))));
+  /* sem id/nome (ex.: comentários, reembolsos, listas de texto): cada item vale pelo conteúdo — fica o que foi incluído de um lado ou do outro;
+     item mudado conta como excluído + incluído */
+  const chaveDe = campo ? (x=>String(x[campo])) : (x=>_sjLista(x));
+  return l => { const n = {}; return l.map(x=>{ const k = chaveDe(x); n[k] = (n[k]||0) + 1; return n[k] > 1 ? k + '#' + n[k] : k; }); };
+}
+function syncMerge3Lista(base, a, b, c, kz){
+  const ka = kz(a), kb = kz(b), ko = kz(base);
+  const A = new Map(ka.map((k,i)=>[k, a[i]])), B = new Map(kb.map((k,i)=>[k, b[i]])), O = new Map(ko.map((k,i)=>[k, base[i]]));
+  const out = [], chaves = [];
+  ka.forEach(k=>{
+    const x = A.get(k);
+    if(B.has(k)){ out.push(syncMerge3(O.get(k), x, B.get(k), c, O.has(k))); chaves.push(k); }
+    else if(O.has(k)){ if(_sjLista(x) !== _sjLista(O.get(k))){ c.n++; out.push(x); chaves.push(k); } }   /* o outro lado excluiu: some, a não ser que este lado tenha mudado o item */
+    else { out.push(x); chaves.push(k); }   /* incluído deste lado */
+  });
+  kb.forEach((k,i)=>{
+    if(A.has(k)) return;
+    const y = B.get(k);
+    if(O.has(k) && _sjLista(y) === _sjLista(O.get(k))) return;   /* este lado excluiu e o outro não mexeu: fica excluído */
+    if(O.has(k)) c.n++;
+    let pos = out.length;   /* incluído do outro lado: entra logo depois do item que o antecede lá */
+    for(let j = i - 1; j >= 0; j--){ const q = chaves.indexOf(kb[j]); if(q >= 0){ pos = q + 1; break; } }
+    out.splice(pos, 0, y); chaves.splice(pos, 0, k);
+  });
+  return out;
+}
+function _sjLista(x){ return JSON.stringify(x === undefined ? null : x); }
+let _syncAdiar = null;   /* dentro da transação o backup espera ela terminar (a transação pode repetir) */
+function syncAdiar(modo){ if(modo === true){ _syncAdiar = []; return; } const pend = _syncAdiar || []; _syncAdiar = null; if(modo === false) pend.forEach(a=>syncGuardar(...a)); }
+function syncGuardar(nome, o, motivo){
+  if(_syncAdiar){ _syncAdiar.push([nome, o, motivo]); return; }
+  const bk = store.get('redecon_procs_descartados') || {};
+  bk[nome + ' · ' + motivo + ' · ' + new Date().toLocaleString('pt-BR')] = o;
+  const ks = Object.keys(bk); if(ks.length > 100) ks.slice(0, ks.length - 100).forEach(k=>delete bk[k]);
+  store.set('redecon_procs_descartados', bk);
+}
+/* junta a nuvem (remoto) com este computador (local), processo a processo; base = última versão de cada processo vinda da nuvem */
+function syncMesclar(remoto, local, excl, base){
+  const out = {};
+  new Set([...Object.keys(remoto||{}), ...Object.keys(local||{})]).forEach(k=>{
+    const r = (remoto||{})[k], l = (local||{})[k];
+    let v;
+    if(r && l){
+      if(syncJ(syncSemMeta(r)) === syncJ(syncSemMeta(l))) v = ((l._ts||0) > (r._ts||0)) ? l : r;
+      else {
+        const lNovo = (l._ts||0) > (r._ts||0), a = lNovo ? l : r, b = lNovo ? r : l, c = {n:0};
+        const bs = base && base[k] !== undefined ? base[k] : undefined;
+        v = Object.assign(syncMerge3(bs, syncSemMeta(a), syncSemMeta(b), c), {_ts: Math.max(l._ts||0, r._ts||0), _salvoEm: a._salvoEm, _criado: l._criado || r._criado});
+        if(c.n) syncGuardar(k, b, 'conflito');
+      }
+    } else v = r || l;
+    /* excluído ou renomeado: não volta, nem com edição feita depois em outro computador (essa edição vai para o backup).
+       Só fica se foi criado de novo depois da exclusão (_criado). */
+    if(excl && excl[k] && (v._criado||0) <= excl[k]){ if(l) syncGuardar(k, l, 'excluído em outro computador'); return; }
+    out[k] = v;
+  });
+  return out;
+}
 /* SEGURANÇA (01/12/2026): nome de processo e dados salvos podem vir da nuvem (outro usuário) ou de .json importado.
    Antes de ir para a tela como HTML, sempre passam por aqui. */
 function escHTMLPainel(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -3300,9 +3415,13 @@ function procNovo(){
     abrirTab(tipo==='veiculo' ? 'perg' : 'pre');
   });
 }
-function procAbrir(nome){
-  const all = procsAll(); if(!all[nome]) return;
+async function procAbrir(nome){
+  if(!procsAll()[nome]) return;
   if(PROC_ATUAL && PROC_ATUAL!==nome) procSalvar();
+  /* antes de abrir, junta com a nuvem (pega o que outro computador mudou); sem internet, abre o que está aqui */
+  if(window._fbSalvarChecklists){ try{ await Promise.race([window._fbSalvarChecklists(), new Promise(r=>setTimeout(r, 5000))]); }catch(e){} }
+  const all = procsAll();
+  if(!all[nome]){ alert('O processo "'+nome+'" foi excluído ou renomeado em outro computador.'); procRender(); return; }
   limparFormSilencioso();
   PROC_ATUAL = nome;
   try{ localStorage.setItem('redecon_proc_ultimo', nome); }catch(e){}
@@ -3310,11 +3429,26 @@ function procAbrir(nome){
   procBadge();
   if(all[nome].gerado){ gerar(); abrirTab('chk'); }   /* checklist já gerado antes: volta pronto, com a conferência */
   else abrirTab((all[nome].modo==='veiculo') ? 'perg' : 'pre');
+  window._procRef = {nome, txt: syncJ(syncSemMeta(coletarForm()))};   /* como a tela ficou ao abrir */
 }
 function procSalvar(manual){
   if(!PROC_ATUAL){ if(manual) alert('Crie ou abra um processo na aba 🗂 Processos primeiro.'); return; }
   const all = procsAll();
-  const o = coletarForm(); o._salvoEm = new Date().toLocaleString('pt-BR');
+  const o = coletarForm();
+  if(window._procRef && window._procRef.nome === PROC_ATUAL && syncJ(syncSemMeta(o)) === window._procRef.txt){ if(!manual) return; }   /* igual ao que estava na tela logo depois de abrir: só normalização, não é mudança */
+  /* nada mudou: não grava (abrir ou gerar de novo num computador desatualizado não pode passar por cima de outro) */
+  if(all[PROC_ATUAL] && syncJ(syncSemMeta(o)) === syncJ(syncSemMeta(all[PROC_ATUAL]))){
+    if(manual){   /* Salvar manual: mesmo sem mudança, envia de novo (ex.: depois de uma gravação que falhou) */
+      if(window._fbSalvarChecklists) window._fbSalvarChecklists().then(ok=>alert(ok ? 'Processo salvo (neste navegador e na nuvem).' : 'Salvo neste navegador. A nuvem não respondeu: tente de novo em instantes.'));
+      else alert('Processo salvo neste navegador.');
+    }
+    return;
+  }
+  o._salvoEm = new Date().toLocaleString('pt-BR'); o._ts = Date.now();
+  o._criado = all[PROC_ATUAL] ? (all[PROC_ATUAL]._criado || 1) : Math.max(o._ts, (syncExclLocal()[PROC_ATUAL]||0) + 1);   /* processo antigo sem hora de criação conta como antigo; novo nunca fica "antes" de uma exclusão registrada */
+  /* sem base da nuvem para este processo: a versão anterior daqui serve de base (junção campo a campo) */
+  if(all[PROC_ATUAL]){ const bm = syncBase(); if(bm[PROC_ATUAL] === undefined){ bm[PROC_ATUAL] = syncSemMeta(all[PROC_ATUAL]); store.set('redecon_procs_base', bm); } }
+  window._procRef = null;   /* hora da criação: separa processo recriado de edição antiga de um excluído */
   all[PROC_ATUAL] = o;
   const ok = store.set('redecon_procs', all);
   if(window._fbSalvarChecklists) window._fbSalvarChecklists(all);
@@ -3329,7 +3463,7 @@ function procAutoSave(){
 }
 function procExcluir(nome){
   if(!confirm('Excluir o processo "'+nome+'"? Essa ação não pode ser desfeita (exporte antes, se quiser backup).')) return;
-  const all = procsAll(); delete all[nome]; store.set('redecon_procs', all);
+  const all = procsAll(); delete all[nome]; store.set('redecon_procs', all); syncExcluir(nome);   /* registro para não voltar pelo outro computador */
   if(window._fbSalvarChecklists) window._fbSalvarChecklists(all);
   if(PROC_ATUAL===nome){ PROC_ATUAL=null; procBadge(); try{ localStorage.removeItem('redecon_proc_ultimo'); }catch(e){} }
   procRender();
@@ -3347,8 +3481,8 @@ function procRenomear(nome){
   const o = procsAll()[nome];
   const capaEraNome = !!(o.p && String(o.p.nome||'').trim()===nome);   /* a capa só acompanha se era igual ao nome do processo */
   if(capaEraNome) o.p.nome = novo;
-  const all2 = procsAll(); all2[novo] = o; delete all2[nome];
-  store.set('redecon_procs', all2);
+  const all2 = procsAll(); o._ts = Date.now(); o._criado = Math.max(o._ts, (syncExclLocal()[novo]||0) + 1); all2[novo] = o; delete all2[nome];
+  store.set('redecon_procs', all2); syncExcluir(nome);   /* o nome antigo fica registrado como excluído */
   if(window._fbSalvarChecklists) window._fbSalvarChecklists(all2);
   if(PROC_ATUAL===nome){ PROC_ATUAL = novo; try{ localStorage.setItem('redecon_proc_ultimo', novo); }catch(e){} if(capaEraNome) document.getElementById('p_nome').value = novo; procBadge(); }
   procRender();
@@ -3369,7 +3503,8 @@ function procImportar(input){
       const o=JSON.parse(r.result);
       const nome=prompt('Nome para este processo:', (o.p&&o.p.nome)||f.name.replace(/\.json$/,''));
       if(!nome) return;
-      const all=procsAll(); all[nome]=o; store.set('redecon_procs', all);
+      const all=procsAll(); o._ts=Date.now(); o._criado=o._ts; all[nome]=o; store.set('redecon_procs', all);
+      if(window._fbSalvarChecklists) window._fbSalvarChecklists(all);
       procRender();
       alert('Processo importado. Clique em "Abrir" para trabalhar nele.');
     }catch(e){ alert('Arquivo inválido.'); }
@@ -3446,9 +3581,15 @@ function gerarPerguntas(){
   if(modo==='imovel'){
     const utzI = chipVals('p_utz');
     const iTransfB = utzI.includes('transf_bem');
-    if(iTransfB || utzI.includes('aquisicao') || utzI.includes('quit_terceiro')) extra = `*Sobre a negociação*
+    if(iTransfB){
+      /* transferência com bem entregue (imóvel): PF ou empresa e isenção, como no veículo (Fhellype, 05/12/2026); o parentesco avô/neto continua perguntado */
+      extra = `*Sobre a transferência*
 • Qual o valor do imóvel?
-• Você possui parentesco com ${iTransfB ? 'o atual titular' : 'os vendedores'} (pai/filho ou avô/neto)?`;
+• A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
+• Você tem parentesco com o atual titular (cônjuge, pai/filho ou avô/neto) ou a empresa é dos mesmos sócios? _Em alguns desses casos pode haver isenção da taxa de transferência._`;
+    } else if(utzI.includes('aquisicao') || utzI.includes('quit_terceiro')) extra = `*Sobre a negociação*
+• Qual o valor do imóvel?
+• Você possui parentesco com os vendedores (pai/filho ou avô/neto)?`;
   } else if(vTransfP){
     /* transferência com bem entregue: só o que define o checklist; telefone, e-mail e demais dados vão no card do checklist (não perguntar duas vezes) */
     extra = `*Sobre a transferência*
@@ -3549,7 +3690,7 @@ ${linhasEC.join('\n')}
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
     b2 = `*Sobre o veículo e o seu cadastro* 🚗
 • O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
-• Você é casado(a) ou vive em união estável? Se sim, me passe o nome completo, o CPF e o e-mail do cônjuge: ele(a) também assina o termo de transferência, de forma digital.
+• Você é casado(a) ou vive em união estável? Se sim, me passe o nome completo do cônjuge: ele(a) também assina o termo de transferência, de forma digital, e entra no seu cadastro. Os documentos e dados dele(a) vão na lista que eu te mando.
 • Algum outro dado do seu cadastro mudou desde a contratação (endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
   } else {
     b2 = pergBloco2Veic();
@@ -3847,9 +3988,9 @@ function nomesDevedorAvulso(){
 function rendaFinbox(renda, devedores, comCj){
   const titulo = devedores ? 'Renda mínima a comprovar — devedor solidário' : 'Renda mínima a comprovar';
   const texto = devedores
-    ? 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Como o processo tem devedor solidário, a renda é comprovada '+(comCj?'pelo devedor solidário e cônjuge':'pelo devedor solidário')+': <b>'+devedores+'</b>. Se houver outros consórcios já contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.'
+    ? 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Como o processo tem devedor solidário, a renda é comprovada '+(comCj?'pelo devedor solidário e cônjuge':'pelo devedor solidário')+': <b>'+escHTMLPainel(devedores)+'</b>. Se houver outros consórcios já contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.'
     : 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Pode ser composta com a renda do cônjuge. Se o cliente já tiver outros consórcios contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.';
-  return '<div class="finbox"><h4>'+titulo+'</h4><div class="valor">R$ <span contenteditable="true">'+MoedaBR.normalizar(renda)+'</span><span class="nota-extra" contenteditable="true">+ parcelas de outros consórcios já contemplados e utilizados</span></div><p contenteditable="true">'+texto+'</p></div>';
+  return '<div class="finbox"><h4>'+titulo+'</h4><div class="valor">R$ <span contenteditable="true">'+escHTMLPainel(MoedaBR.normalizar(renda))+'</span><span class="nota-extra" contenteditable="true">+ parcelas de outros consórcios já contemplados e utilizados</span></div><p contenteditable="true">'+texto+'</p></div>';
 }
 function atualizarHintRenda(){
   const el=document.getElementById('f_renda_hint'); if(!el) return;
@@ -3890,7 +4031,7 @@ function slideResumoFin(modo, soRenda, semRenda){
         txtBem += '</p><p class="destaque" contenteditable="true">Esse é o valor mínimo exigido (saldo devedor). Para liberação de 100% do seu crédito, que hoje é de R$ '+brlFmt(credN)+', o valor do veículo precisa ser igual ao valor do crédito.';
       }
     }
-    h+=`<div class="finbox"><h4>Valor mínimo ${bemLabel}</h4><div class="valor" contenteditable="true">R$ ${MoedaBR.normalizar(valbem)}</div><p contenteditable="true">${txtBem}</p></div>`;
+    h+=`<div class="finbox"><h4>Valor mínimo ${bemLabel}</h4><div class="valor" contenteditable="true">R$ ${escHTMLPainel(MoedaBR.normalizar(valbem))}</div><p contenteditable="true">${txtBem}</p></div>`;
   }
   h+='</div>';
   return h;
@@ -4658,7 +4799,7 @@ function partesImprimir(){
   }
 }
 /* nome seguro para usar dentro do onclick dos botões de PDF */
-function nomeArq(s){ return String(s||'').replace(/['"\\<>`$]/g,'').trim(); }
+function nomeArq(s){ return String(s||'').replace(/&/g,' e ').replace(/['"\\<>`$]/g,'').replace(/\s+/g,' ').trim(); }   /* & sai também: no onclick, &#39; viraria aspa e quebraria a string (revisão dupla 05/12/2026) */
 
 function limparTudo(){
   if(!confirm('Limpar formulário e resultado?')) return;
@@ -4701,12 +4842,79 @@ procBadge(); procRender();
 </script>
 <script type="module">
   import { fbApp } from './auth.js';
-  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
   const db = getFirestore(fbApp);
 
-  window._fbSalvarChecklists = async function(mapa){
-    try{ await setDoc(doc(db,'dados','checklists'), { mapa: JSON.stringify(mapa) }); }
-    catch(e){ console.error('Erro ao salvar checklists na nuvem:', e); }
+  /* gravação: lê a nuvem, junta em 3 vias com este computador e grava numa transação (ver "SINCRONIZAÇÃO COM A NUVEM").
+     Os registros de exclusão vão no mesmo documento (campo "excluidos"). Depois, este computador fica com o resultado,
+     sem perder o que foi mudado aqui enquanto a gravação acontecia. */
+  let _filaChk = Promise.resolve();
+  window._fbSalvarChecklists = function(){
+    _filaChk = _filaChk.then(async ()=>{
+      try{
+        const ref = doc(db,'dados','checklists');
+        const enviado = procsAll(), base = syncBase(), abertoAntes = PROC_ATUAL ? enviado[PROC_ATUAL] : null;
+        const res = await runTransaction(db, async tx=>{
+          syncAdiar(true);
+          const snap = await tx.get(ref);
+          const d = snap.exists() ? snap.data() : {};
+          let remoto = {}, exclR = {};
+          try{ remoto = JSON.parse(d.mapa || '{}') || {}; }catch(e){ remoto = {}; }
+          try{ exclR = JSON.parse(d.excluidos || '{}') || {}; }catch(e){ exclR = {}; }
+          const excl = syncJuntarExcl(exclR, syncExclLocal());
+          const unido = syncMesclar(remoto, enviado, excl, base);
+          tx.set(ref, { mapa: JSON.stringify(unido), excluidos: JSON.stringify(excl) });
+          return {unido, excl};
+        });
+        syncAdiar(false);
+        /* registros de exclusão: junta o da nuvem com o daqui (inclusive o que foi excluído durante a gravação) */
+        const exLoc = syncJuntarExcl(res.excl, syncExclLocal()); store.set('redecon_procs_excl', exLoc);
+        /* base = o que a nuvem tem agora */
+        const nb = {}; Object.entries(res.unido).forEach(([k,v])=>{ nb[k] = syncSemMeta(v); }); store.set('redecon_procs_base', nb);
+        /* lista local: o que não mudou aqui durante a gravação recebe a versão juntada; o que mudou é juntado em 3 vias
+           (base = o que foi enviado) com o que veio da nuvem, e sobe na próxima gravação */
+        const atual = procsAll(), out = {}; let pendente = false;
+        new Set([...Object.keys(res.unido), ...Object.keys(atual)]).forEach(k=>{
+          const a = atual[k], u = res.unido[k], e = enviado[k];
+          let v;
+          if(syncJ(a) === syncJ(e)) v = u;
+          else if(a && u && e){
+            const c = {n:0};
+            v = Object.assign(syncMerge3(syncSemMeta(e), syncSemMeta(a), syncSemMeta(u), c), {_ts: Math.max(a._ts||0, u._ts||0), _salvoEm: a._salvoEm, _criado: a._criado || u._criado});
+            if(c.n) syncGuardar(k, u, 'conflito');
+            if(syncJ(syncSemMeta(v)) !== syncJ(syncSemMeta(u))) pendente = true;
+          } else { v = a; if(a) pendente = true; }
+          if(v === undefined) return;
+          if(exLoc[k] && (v._criado||0) <= exLoc[k]){ if(a && syncJ(a) !== syncJ(e)) syncGuardar(k, a, 'excluído em outro computador'); return; }
+          out[k] = v;
+        });
+        /* processo aberto na tela: junta o que está na tela (inclusive o que ainda não foi salvo) com a versão juntada */
+        if(PROC_ATUAL && out[PROC_ATUAL] && res.unido[PROC_ATUAL]){
+          const tela = coletarForm(), baseTela = syncSemMeta(enviado[PROC_ATUAL] || abertoAntes || res.unido[PROC_ATUAL]), c = {n:0};
+          const m = syncMerge3(baseTela, tela, syncSemMeta(out[PROC_ATUAL]), c);
+          if(syncJ(m) !== syncJ(tela)){
+            out[PROC_ATUAL] = Object.assign(m, {_ts: Date.now(), _salvoEm: new Date().toLocaleString('pt-BR'), _criado: out[PROC_ATUAL]._criado});
+            if(syncJ(syncSemMeta(out[PROC_ATUAL])) !== syncJ(syncSemMeta(res.unido[PROC_ATUAL]))) pendente = true;
+            store.set('redecon_procs', out);
+            aplicarForm(out[PROC_ATUAL]);
+            if(out[PROC_ATUAL].gerado && document.querySelector('#slides .slide')) gerar();
+            window._procRef = {nome: PROC_ATUAL, txt: syncJ(syncSemMeta(coletarForm()))};
+          } else if(syncJ(m) !== syncJ(syncSemMeta(out[PROC_ATUAL]))){
+            /* a tela tem mudança ainda não salva: ela vai na próxima gravação (salvamento automático) */
+          }
+        }
+        const mudouLista = syncJ(Object.keys(out).sort()) !== syncJ(Object.keys(atual).sort());
+        store.set('redecon_procs', out);
+        if(mudouLista) procRender();
+        if(PROC_ATUAL && !out[PROC_ATUAL]){
+          const n = PROC_ATUAL; PROC_ATUAL = null; try{ localStorage.removeItem('redecon_proc_ultimo'); }catch(e){} procBadge();
+          alert('O processo "'+n+'" foi excluído ou renomeado em outro computador. O que estava na tela ficou guardado no backup deste navegador.');
+        }
+        if(pendente) setTimeout(()=>window._fbSalvarChecklists(), 0);
+        return true;
+      }catch(e){ syncAdiar(null); console.error('Erro ao salvar checklists na nuvem:', e); return false; }
+    });
+    return _filaChk;
   };
 
   window._fbSalvarDocTemplate = async function(titulo, texto){
@@ -4722,15 +4930,24 @@ procBadge(); procRender();
   };
 
   window.iniciarSyncFirebase = async function(){
+    if(window._syncIniciado) return; window._syncIniciado = true;   /* roda uma vez só, venha de onde vier */
     try{
       const snap = await getDoc(doc(db,'dados','checklists'));
       if(snap.exists()){
         const remoto = JSON.parse(snap.data().mapa || '{}');
-        // mescla: mantém local se a nuvem estiver vazia; nuvem manda quando tiver dados
+        let exclR = {}; try{ exclR = JSON.parse(snap.data().excluidos || '{}') || {}; }catch(e){}
+        const excl = syncJuntarExcl(exclR, syncExclLocal());
+        store.set('redecon_procs_excl', excl);
+        // junta processo a processo (3 vias); excluído ou renomeado em outro computador não volta;
+        // o que só existe neste computador continua (e sobe na próxima gravação). Nuvem vazia: mantém o local como está.
         if(Object.keys(remoto).length){
           const local = store.get('redecon_procs') || {};
-          const unido = Object.assign({}, local, remoto);
+          const nb = {}; Object.entries(remoto).forEach(([k,v])=>{ nb[k] = syncSemMeta(v); });
+          const unido = syncMesclar(remoto, local, excl, store.get('redecon_procs_base') || null);
+          store.set('redecon_procs_base', nb);
           store.set('redecon_procs', unido);
+          if(syncJ(Object.keys(unido).sort()) !== syncJ(Object.keys(remoto).sort()) || Object.keys(unido).some(k=>syncJ(unido[k]) !== syncJ(remoto[k]))) setTimeout(()=>window._fbSalvarChecklists(), 0);   /* havia aqui o que a nuvem não tem: sobe */
+          if(PROC_ATUAL && !unido[PROC_ATUAL]){ PROC_ATUAL = null; try{ localStorage.removeItem('redecon_proc_ultimo'); }catch(e){} procBadge(); limparFormSilencioso(); }
         }
       }
     }catch(e){ console.error('Erro ao carregar checklists da nuvem:', e); }
@@ -4742,9 +4959,11 @@ procBadge(); procRender();
         aplicarForm(all[PROC_ATUAL]);
         /* checklist já gerado: monta de novo com a versão da nuvem (ajustes manuais e padrões de texto) */
         if(all[PROC_ATUAL].gerado && document.querySelector('#slides .slide')) gerar();
+        window._procRef = {nome: PROC_ATUAL, txt: syncJ(syncSemMeta(coletarForm()))};
       }
     }
   };
+  if(window._authUser) window.iniciarSyncFirebase();   /* login já concluído antes deste módulo carregar */
 </script>
 
 <div id="pendModalBackdrop" onclick="if(event.target===this)pendFechar()">

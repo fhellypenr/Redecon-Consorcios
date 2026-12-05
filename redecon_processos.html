@@ -10,28 +10,54 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 <script type="module">
   import { fbApp } from './auth.js';
-  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
   const db = getFirestore(fbApp);
 
   // Devolve {ok:true} quando o Firebase CONFIRMA a gravação, ou {ok:false, erro} quando recusa.
   // Aceita o texto JSON já pronto (string) ou a lista de processos.
-  window._fbSalvar = async function(dados) {
-    const json = (typeof dados === 'string') ? dados : JSON.stringify(dados);
+  // Gravação em transação: lê a nuvem, junta processo a processo com a lista deste computador e grava (05/12/2026).
+  // Gravações em fila: cada uma lê, na hora de rodar, a lista atual deste computador (já juntada com a gravação anterior).
+  let _filaG = Promise.resolve();
+  window._fbSalvar = function(dados) {
+    const r = _filaG.then(() => _fbSalvarAgora(dados));
+    _filaG = r.catch(() => {});
+    return r;
+  };
+  async function _fbSalvarAgora(dados) {
+    const json = window._syncListaAtualG ? window._syncListaAtualG() : ((typeof dados === 'string') ? dados : JSON.stringify(dados));
     try {
-      await setDoc(doc(db, "dados", "processos"), { lista: json });
+      const ref = doc(db, "dados", "processos");
+      const res = await runTransaction(db, async tx => {
+        window.syncAdiarG(true);
+        const snap = await tx.get(ref);
+        const d = snap.exists() ? snap.data() : {};
+        let remoto = [], exclR = {};
+        try { remoto = JSON.parse(d.lista || '[]') || []; } catch(e) { remoto = []; }
+        try { exclR = JSON.parse(d.excluidos || '{}') || {}; } catch(e) { exclR = {}; }
+        const excl = window.syncJuntarExclG(exclR, window.syncExclLocalG());
+        const unido = window.syncMesclarG(remoto, JSON.parse(json), excl, false, window.syncBaseAtual());
+        tx.set(ref, { lista: JSON.stringify(unido), excluidos: JSON.stringify(excl) });
+        return { unido, excl };
+      });
+      window.syncAdiarG(false);
+      if (window._aposSyncG) window._aposSyncG(res.unido, res.excl, JSON.parse(json));
       return { ok: true };
     } catch(e) {
+      window.syncAdiarG(null);
       console.error("Erro ao salvar:", e);
       return { ok: false, erro: e };
     }
-  };
+  }
 
   window._fbCarregar = async function() {
     try {
       const snap = await getDoc(doc(db, "dados", "processos"));
-      if (snap.exists()) return JSON.parse(snap.data().lista);
-    } catch(e) { console.error("Erro ao carregar:", e); }
+      if (snap.exists()) {
+        try { window._fbExclRemoto = JSON.parse(snap.data().excluidos || '{}') || {}; } catch(e) { window._fbExclRemoto = {}; }
+        return JSON.parse(snap.data().lista);
+      }
+    } catch(e) { console.error("Erro ao carregar:", e); window._fbErroLeitura = true; }   /* separa "sem conexão" de "nuvem vazia" */
     return null;
   };
 
@@ -535,7 +561,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
   <div class="modal">
     <div class="modal-title">Novo processo</div>
     <div class="field-row">
-      <div class="field"><label>Consorciado</label><input type="text" id="f-nome" placeholder="Nome completo"></div>
+      <div class="field"><label>Consorciado</label><input type="text" id="f-nome" placeholder="Nome completo" oninput="transfAutoPreencher()"></div>
       <div class="field"><label>Grupo / Cota</label><input type="text" id="f-grupo" placeholder="ex: 1076/871"></div>
     </div>
     <div class="field-row">
@@ -550,7 +576,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
     <div class="field"><label>Data de abertura</label><input type="text" id="f-abertura" placeholder="DD/MM/AAAA"></div>
     <div class="field" id="field-transferencia" style="display:none">
       <label>Transferência de → para</label>
-      <input type="text" id="f-transferencia" placeholder="ex: Nome atual → Nome do novo titular">
+      <input type="text" id="f-transferencia" placeholder="ex: Nome atual → Nome do novo titular" oninput="this.dataset.auto=''">
     </div>
     <div class="field"><label>Observação inicial (opcional)</label><textarea id="f-obs" rows="2" placeholder="Contexto, origem da contemplação..."></textarea></div>
     <div class="modal-actions">
@@ -741,7 +767,12 @@ const ETAPAS_TRANSF_BEM_IMOVEL=[
   {nome:'Termo de transferência emitido (GDI)',tipo:'unico',msg:''},
   {nome:'Envio às Transferências HS',tipo:'unico',msg:'Olá, [Nome]!\n\nO termo de transferência e os documentos foram encaminhados à administradora. ✅\n\nEm breve as partes vão receber por e-mail o link para a assinatura digital. Assim que chegar, te orientamos!'},
   {nome:'Assinatura do termo de transferência',tipo:'intervalo',msg:'Olá, [Nome]! Tudo bem?\n\nChegou a hora de assinar a documentação da transferência, tudo de uma vez: 📄\n\n1. Termo de transferência: link enviado pela administradora para o e-mail de cada um (D4Sign). Tenha em mãos o documento com foto: o sistema pede a foto do documento e uma selfie.\n2. Termo de Opção (em anexo): assinatura digital pelo GOV.BR, ICP-Brasil ou e-Notariado, por todos os que constam na 2ª página.\n3. Declaração de Saúde (em anexo): assinada só pelo novo titular, pelo GOV.BR ou ICP-Brasil.\n\nNão edite, renomeie nem junte os arquivos, para não invalidar as assinaturas. Assim que concluírem, nos enviem os arquivos assinados para conferirmos. ✅'},
-  {nome:'Taxa de transferência',tipo:'unico',msg:'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do valor da carta de crédito). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+  /* cota contemplada: 1% do bem de referência atual, como no veículo (HS, via Fhellype, 05/12/2026); abas de isenção como no veículo */
+  {nome:'Taxa de transferência',tipo:'unico',msgVariantes:[
+    {label:'Taxa lançada',texto:'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+    {label:'Isenção pedida',texto:'Olá, [Nome]!\n\nNo seu processo foi pedida a isenção da taxa de transferência, e ela depende da análise da administradora. 📋\n\nSe a isenção for concedida, não há taxa a pagar. Se não for, a administradora lança a taxa de R$ [valor] (1% do bem de referência atual da cota) e te orientamos sobre o pagamento.\n\nAssim que tivermos o retorno, te avisamos!'},
+    {label:'Isenção concedida',texto:'Olá, [Nome]!\n\nA administradora concedeu a isenção da taxa de transferência. ✅\n\nNão há taxa a pagar. O processo segue para a análise de cadastro, e te avisamos a cada etapa.'}
+  ]},
   {nome:'Análise de cadastro (Transferências)',tipo:'intervalo',msg:'Olá, [Nome]!\n\nO termo foi assinado e o cadastro do novo titular está em análise pela administradora.\n\nAssim que tivermos retorno, te avisamos!'},
   {nome:'Transferência aprovada / abertura no Portal',tipo:'unico',msg:'Boa notícia, [Nome]! 🙌🏻\n\nA administradora aprovou a transferência. Agora o processo segue para a etapa do imóvel: vistoria, contrato e registro.\n\nQualquer novidade, te avisamos!'},
   ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Checklist de documentos' && e.nome!=='Programação de pagamento').map(e=>
@@ -771,7 +802,12 @@ const ETAPAS_TRANSF_BEM_VEICULO=[
   {nome:'Termos emitidos (GDI) + DPS',tipo:'intervalo',msg:'Olá, [Nome]!\n\nRecebemos os documentos. ✅\n\nSegue em anexo a [Declaração de Saúde / documento do seguro da empresa] para assinatura digital pelo GOV.BR ou ICP-Brasil. Assim que assinar, nos envie o arquivo para encaminharmos o processo à análise da administradora.'},
   {nome:'Processo em análise',tipo:'unico',msg:'Olá, [Nome]!\n\nOs termos e os documentos da transferência foram encaminhados à administradora. ✅\n\nEm breve o atual titular (e o cônjuge dele, se for casado ou viver em união estável) e o novo titular vão receber por e-mail o link para a assinatura digital. Assim que chegar, te orientamos!'},
   {nome:'Termos assinados (D4Sign)',tipo:'intervalo',msg:'Olá, [Nome]! Tudo bem?\n\nOs termos da transferência foram enviados para o e-mail do atual e do novo titular (D4Sign). Se o atual titular for casado ou viver em união estável, o cônjuge dele também recebe o termo de transferência. Todos precisam assinar. 📄\n\nTenha em mãos o documento com foto: o sistema pede a foto do documento e uma selfie. Assim que concluírem, nos avisem para conferirmos.'},
-  {nome:'Taxa de transferência',tipo:'unico',msg:'Olá, [Nome]!\n\nSegue o boleto da taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+  /* com isenção pedida, a taxa não vai como boleto de cara: abas Boleto / Isenção pedida / Isenção concedida (Fhellype, 05/12/2026; a isenção depende da análise da HS) */
+  {nome:'Taxa de transferência',tipo:'unico',msgVariantes:[
+    {label:'Boleto',texto:'Olá, [Nome]!\n\nSegue o boleto da taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'},
+    {label:'Isenção pedida',texto:'Olá, [Nome]!\n\nNo seu processo foi pedida a isenção da taxa de transferência, e ela depende da análise da administradora. 📋\n\nSe a isenção for concedida, não há taxa a pagar. Se não for, a taxa é de R$ [valor] (1% do bem de referência atual da cota) e te enviamos o boleto.\n\nAssim que tivermos o retorno, te avisamos!'},
+    {label:'Isenção concedida',texto:'Olá, [Nome]!\n\nA administradora concedeu a isenção da taxa de transferência. ✅\n\nNão há boleto a pagar. O processo segue para a análise de cadastro, e te avisamos a cada etapa.'}
+  ]},
   {nome:'Análise de cadastro + seguro',tipo:'intervalo',msg:'Olá, [Nome]!\n\nOs termos foram assinados e o cadastro do novo titular está em análise pela administradora, junto com o seguro de vida.\n\nAssim que tivermos retorno, te avisamos!'},
   {nome:'Envio link vistoria digital',tipo:'unico',msg:'Olá, [Nome]!\n\nAgora precisamos realizar a vistoria digital do veículo. Segue o link: [link]\n\nQuem estiver com o veículo deve acessar e tirar as fotos conforme as orientações da tela.\n\nNos avise quando a vistoria estiver concluída. ✅'},
   {nome:'Vistoria digital realizada',tipo:'unico',msg:''},
@@ -909,12 +945,186 @@ window.addEventListener('online',()=>{ if(_ss.estado==='erro') tentarSalvarDeNov
 window.addEventListener('beforeunload',e=>{
   if(_ss.estado==='salvando'||_ss.estado==='erro'){ e.preventDefault(); e.returnValue=''; }
 });
+/* ===================== SINCRONIZAÇÃO COM A NUVEM (05/12/2026) =====================
+   Antes: cada gravação mandava a lista inteira; uma aba antiga aberta em outro computador apagava o que este tinha mudado
+   (e um processo excluído podia voltar). Agora:
+   - cada processo leva _ts (hora da última mudança, marcada aqui ao salvar);
+   - exclusão deixa registro (excluidos: id → hora), que vai junto para a nuvem;
+   - a gravação lê a nuvem e junta em 3 vias, campo a campo e etapa a etapa, a partir da última versão que veio da nuvem (_syncBase):
+     fica o que só um lado mudou; se os dois mudaram a mesma coisa, vale o mais novo e o outro vai para o backup local
+     (redecon_v1_descartados). Tudo numa transação do Firestore. */
+let _syncBase = null, _syncVisto = null, _syncLocalNovo = false;   /* base: id → texto da última versão vinda da nuvem; visto: id → texto do último estado local */
+function _syncSemTs(p){ const c = Object.assign({}, p); delete c._ts; return JSON.stringify(c); }
+function syncExclLocalG(){ try{ return JSON.parse(localStorage.getItem('redecon_v1_excl')) || {}; }catch(e){ return {}; } }
+function syncSalvarExclG(e){ try{ localStorage.setItem('redecon_v1_excl', JSON.stringify(e||{})); }catch(_){} }
+function syncJuntarExclG(a, b){ const o = Object.assign({}, a||{}); Object.entries(b||{}).forEach(([k,v])=>{ if(!(o[k] >= v)) o[k] = v; }); return o; }
+function syncMapa(lista){ const m = {}; (lista||[]).forEach(p=>{ m[String(p.id)] = _syncSemTs(p); }); return m; }
+function syncBaseDefinir(lista){ _syncBase = syncMapa(lista); try{ localStorage.setItem('redecon_v1_base', JSON.stringify(_syncBase)); }catch(_){} }   /* fica salva: a junção depois de recarregar também tem a base */
+function syncBaseSalva(){ try{ return JSON.parse(localStorage.getItem('redecon_v1_base')) || null; }catch(e){ return null; } }
+function syncBaseAtual(){ return _syncBase; }
+/* marca _ts nos processos que mudaram desde a última gravação e registra os que sumiram (excluídos) */
+function syncMarcar(){
+  if(!_syncVisto) return;
+  const agora = Date.now(), ids = new Set();
+  processos.forEach(p=>{ const k = String(p.id); ids.add(k);
+    if(_syncVisto[k] !== _syncSemTs(p)){
+      p._ts = agora;
+      if(_syncBase && _syncBase[k] === undefined && _syncVisto[k]){ _syncBase[k] = _syncVisto[k]; try{ localStorage.setItem('redecon_v1_base', JSON.stringify(_syncBase)); }catch(_){} }   /* sem base da nuvem: a versão anterior daqui serve de base */
+    } });
+  const e = syncExclLocalG(); let mudou = false;
+  Object.keys(_syncVisto).forEach(k=>{ if(!ids.has(k)){ e[k] = agora; mudou = true; } });
+  if(mudou) syncSalvarExclG(e);
+  _syncVisto = syncMapa(processos);
+}
+function _sj(x){ return JSON.stringify(x === undefined ? null : x); }
+/* a = versão que vence em conflito (mais nova), b = a outra, base = ancestral comum (pode faltar) */
+function syncMerge3G(base, a, b, c, temBase){
+  if(temBase === undefined) temBase = base !== undefined;   /* dentro de um objeto que existe na base, campo ausente conta como "vazio na base" */
+  const ja = _sj(a), jb = _sj(b);
+  if(ja === jb) return a;
+  if(temBase){ const jo = _sj(base); if(jb === jo) return a; if(ja === jo) return b; }
+  const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if(temBase && obj(a) && obj(b) && obj(base)){
+    const o = {};
+    new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(base)]).forEach(k=>{ const v = syncMerge3G(base[k], a[k], b[k], c, true); if(v !== undefined) o[k] = v; });
+    return o;
+  }
+  if(temBase && Array.isArray(a) && Array.isArray(b) && Array.isArray(base)){
+    return syncMerge3GLista(base, a, b, c, syncMerge3GChaves(base, a, b));   /* junta item a item (por id/nome ou pelo conteúdo), inclusive item incluído ou excluído de um lado só */
+  }
+  c.n++;
+  return a;
+}
+/* chave de cada item da lista (id ou nome; repetido ganha #2, #3...); null se a lista não tem itens identificáveis */
+function syncMerge3GChaves(...listas){
+  const campo = ['id','nome'].find(f=>listas.every(l=>l.every(x=>x && typeof x === 'object' && !Array.isArray(x) && (typeof x[f] === 'string' || typeof x[f] === 'number'))));
+  /* sem id/nome (ex.: comentários, reembolsos, listas de texto): cada item vale pelo conteúdo — fica o que foi incluído de um lado ou do outro;
+     item mudado conta como excluído + incluído */
+  const chaveDe = campo ? (x=>String(x[campo])) : (x=>_sjLista(x));
+  return l => { const n = {}; return l.map(x=>{ const k = chaveDe(x); n[k] = (n[k]||0) + 1; return n[k] > 1 ? k + '#' + n[k] : k; }); };
+}
+function syncMerge3GLista(base, a, b, c, kz){
+  const ka = kz(a), kb = kz(b), ko = kz(base);
+  const A = new Map(ka.map((k,i)=>[k, a[i]])), B = new Map(kb.map((k,i)=>[k, b[i]])), O = new Map(ko.map((k,i)=>[k, base[i]]));
+  const out = [], chaves = [];
+  ka.forEach(k=>{
+    const x = A.get(k);
+    if(B.has(k)){ out.push(syncMerge3G(O.get(k), x, B.get(k), c, O.has(k))); chaves.push(k); }
+    else if(O.has(k)){ if(_sjLista(x) !== _sjLista(O.get(k))){ c.n++; out.push(x); chaves.push(k); } }   /* o outro lado excluiu: some, a não ser que este lado tenha mudado o item */
+    else { out.push(x); chaves.push(k); }   /* incluído deste lado */
+  });
+  kb.forEach((k,i)=>{
+    if(A.has(k)) return;
+    const y = B.get(k);
+    if(O.has(k) && _sjLista(y) === _sjLista(O.get(k))) return;   /* este lado excluiu e o outro não mexeu: fica excluído */
+    if(O.has(k)) c.n++;
+    let pos = out.length;   /* incluído do outro lado: entra logo depois do item que o antecede lá */
+    for(let j = i - 1; j >= 0; j--){ const q = chaves.indexOf(kb[j]); if(q >= 0){ pos = q + 1; break; } }
+    out.splice(pos, 0, y); chaves.splice(pos, 0, k);
+  });
+  return out;
+}
+function _sjLista(x){ return JSON.stringify(x === undefined ? null : x); }
+let _syncAdiarG = null;   /* dentro da transação o backup espera ela terminar (a transação pode repetir) */
+/* true: começa (ou recomeça) a tentativa; false: deu certo, grava o backup; null: falhou, descarta */
+function syncAdiarG(modo){ if(modo === true){ _syncAdiarG = []; return; } const pend = _syncAdiarG || []; _syncAdiarG = null; if(modo === false) pend.forEach(([l,m])=>syncGuardarG(l,m)); }
+function syncGuardarG(lista, motivo){
+  if(!lista.length) return;
+  if(_syncAdiarG){ _syncAdiarG.push([lista, motivo]); return; }
+  try{ const bk = JSON.parse(localStorage.getItem('redecon_v1_descartados')) || []; const quando = new Date().toLocaleString('pt-BR');
+       localStorage.setItem('redecon_v1_descartados', JSON.stringify(bk.concat(lista.map(p=>({motivo, quando, processo:p}))).slice(-200))); }catch(_){}
+}
+/* junta nuvem e local por id (3 vias, com base = mapa id → texto da última versão vinda da nuvem); excluído não volta.
+   descartarSemTs (só ao abrir, com a nuvem já com dados): processo que só existe neste computador e nunca foi gravado pela versão nova
+   é resto antigo (a versão anterior também não o mostrava); vai para o backup local. */
+function syncMesclarG(remoto, local, excl, descartarSemTs, base){
+  const R = new Map((remoto||[]).map(p=>[String(p.id), p])), L = new Map((local||[]).map(p=>[String(p.id), p]));
+  const ordem = [...R.keys(), ...[...L.keys()].filter(k=>!R.has(k))];
+  const out = [], descartados = [], conflitos = [];
+  ordem.forEach(k=>{
+    const r = R.get(k), l = L.get(k);
+    let v;
+    if(r && l){
+      if(_syncSemTs(l) === _syncSemTs(r)) v = (l._ts||0) >= (r._ts||0) ? l : r;
+      else {
+        const lNovo = (l._ts||0) > (r._ts||0), a = lNovo ? l : r, b = lNovo ? r : l, c = {n:0};
+        const sa = JSON.parse(_syncSemTs(a)), sb = JSON.parse(_syncSemTs(b));
+        const bs = base && base[k] ? JSON.parse(base[k]) : undefined;
+        v = Object.assign(syncMerge3G(bs, sa, sb, c), {_ts: Math.max(l._ts||0, r._ts||0)});
+        if(c.n) conflitos.push(b);
+      }
+    }
+    else if(r) v = r;
+    else { if(descartarSemTs && !l._ts){ descartados.push(l); return; } v = l; }
+    if(excl && excl[k]){ if(l) descartados.push(l); return; }   /* id é único (hora da criação): excluído não volta, nem com edição feita depois em outro computador; essa edição vai para o backup */
+    out.push(v);
+  });
+  syncGuardarG(descartados, 'só neste computador ou excluído em outro');
+  syncGuardarG(conflitos, 'conflito');
+  return out;
+}
+/* depois de gravar na nuvem: o que não mudou aqui durante a gravação recebe a versão juntada; o que mudou continua (vai na próxima gravação) */
+window._aposSyncG = function(unido, excl, enviado){
+  const ex = syncJuntarExclG(excl, syncExclLocalG()); syncSalvarExclG(ex);
+  syncBaseDefinir(unido);
+  const env = syncMapa(enviado), atual = processos, A = new Map(atual.map(p=>[String(p.id), p]));
+  const U = new Map(unido.map(p=>[String(p.id), p]));
+  const ordem = [...U.keys(), ...[...A.keys()].filter(k=>!U.has(k))];
+  const novo = [];
+  const pendentes = new Set();
+  ordem.forEach(k=>{
+    const a = A.get(k), u = U.get(k), mudouAqui = (a ? _syncSemTs(a) : undefined) !== env[k];
+    let v;
+    if(!mudouAqui) v = u;
+    else if(a && u && env[k] !== undefined){
+      /* mudou aqui durante a gravação: junta (base = o que foi enviado) a mudança daqui com o que veio da nuvem */
+      const c = {n:0};
+      v = Object.assign(syncMerge3G(JSON.parse(env[k]), JSON.parse(_syncSemTs(a)), JSON.parse(_syncSemTs(u)), c), {_ts: Math.max(a._ts||0, u._ts||0)});
+      if(c.n) syncGuardarG([u], 'conflito');
+      if(_syncSemTs(v) !== _syncSemTs(u)) pendentes.add(k);
+    }
+    else { v = a; if(a) pendentes.add(k); }
+    if(!v) return;
+    if(ex[k]){ if(a && mudouAqui) syncGuardarG([a], 'excluído em outro computador'); return; }
+    novo.push(v);
+  });
+  if(novo.length === atual.length && novo.every((p,i)=>p === atual[i] || _syncSemTs(p) === _syncSemTs(atual[i]))) return;
+  limparProcessos(novo);
+  const abertoAntes = pSel ? _syncSemTs(pSel) : null;
+  processos = novo.map(p=>{ const o = A.get(String(p.id)); return (o && _syncSemTs(o) === _syncSemTs(p)) ? o : p; });   /* mantém o mesmo objeto quando nada mudou */
+  if(pSel) pSel = processos.find(p=>String(p.id)===String(pSel.id)) || pSel;
+  const vis = _syncVisto || {};
+  processos.forEach(p=>{ const k = String(p.id); vis[k] = pendentes.has(k) ? (U.has(k) ? _syncSemTs(U.get(k)) : '') : _syncSemTs(p); });   /* o que ainda não subiu fica marcado para a próxima gravação */
+  Object.keys(vis).forEach(k=>{ if(!processos.some(p=>String(p.id)===k)) delete vis[k]; });
+  _syncVisto = vis;
+  try{ localStorage.setItem('redecon_v1', JSON.stringify(processos)); }catch(_){}
+  if(pendentes.size) setTimeout(salvar, 0);
+  if(pSel && !processos.some(p=>String(p.id)===String(pSel.id))){
+    pSel = null; alert('Este processo foi excluído em outro computador. O que estava aberto aqui ficou guardado no backup deste navegador.');
+    voltarLista(); return;
+  }
+  if(document.getElementById('view-lista').classList.contains('active')) renderLista();
+  else if(pSel && abertoAntes !== _syncSemTs(pSel)){
+    /* o processo aberto mudou com o que veio do outro computador: redesenha (os botões usam a posição da etapa e do comentário).
+       Com um campo em edição, só redesenha se a lista de etapas ou de comentários mudou de tamanho ou de ordem. */
+    const forma = p => JSON.stringify((p.etapas||[]).map(e=>[e.nome, (e.comentarios||[]).length, (e.reembolsos||[]).length]));
+    const antes = JSON.parse(abertoAntes);
+    const emEdicao = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if(!emEdicao || forma(antes) !== forma(pSel)){
+      if(document.getElementById('view-detalhe').classList.contains('active')) renderDetalhe();
+      else if(document.getElementById('view-relatorio').classList.contains('active')) renderRelatorio();
+    }
+  }
+};
+/* lista que a gravação em fila envia: a atual, na hora em que a gravação roda */
+window._syncListaAtualG = function(){ limparProcessos(processos); syncMarcar(); return JSON.stringify(processos); };
 function salvar(){
   if(pSel){
     const idx=processos.findIndex(p=>p.id===pSel.id);
     if(idx>=0) processos[idx].ultimaAtualizacao=today();
   }
   limparProcessos(processos); // segurança: nunca grava texto que vire código na tela
+  syncMarcar();
   const json=JSON.stringify(processos);
   _ss.localOk=true;
   try{ localStorage.setItem('redecon_v1',json); }catch(e){ _ss.localOk=false; console.error('Erro ao gravar no navegador:',e); }
@@ -1024,9 +1234,19 @@ function _templateBase(tipo, subtipo){
   if(subtipo==='Transferência com bem entregue') return ETAPAS_TRANSF_BEM_VEICULO;
   return subtipo==='Substituição de garantia' ? ETAPAS_SUBST_GARANTIA_VEICULO : ETAPAS_VEICULO;
 }
+/* mensagens padrão antigas da etapa "Taxa de transferência" (antes das abas de isenção, 05/12/2026) */
+const TAXA_TRANSF_ANTIGAS = [
+    'Olá, [Nome]!\n\nSegue o boleto da taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.',
+    'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do valor da carta de crédito). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'
+  ];
 function obterTemplate(tipo, subtipo){
   const chave = _templateChave(tipo, subtipo);
-  return TEMPLATES_OVERRIDE[chave] || _templateBase(tipo, subtipo);
+  const ov = TEMPLATES_OVERRIDE[chave];
+  if(!ov) return _templateBase(tipo, subtipo);
+  /* modelo salvo antes das abas de isenção: troca só a etapa da taxa, se ainda estiver com o texto padrão antigo */
+  if(subtipo!=='Transferência com bem entregue') return ov;
+  const base = (_templateBase(tipo, subtipo)||[]).find(e=>e.nome==='Taxa de transferência');
+  return ov.map(e=> (e && e.nome==='Taxa de transferência' && !e.msgVariantes && TAXA_TRANSF_ANTIGAS.includes(e.msg) && base) ? Object.assign({}, e, {msg:'', msgVariantes: base.msgVariantes}) : e);
 }
 async function carregarTemplates(){
   if(!window._fbCarregarTemplates) return;
@@ -1138,7 +1358,12 @@ async function carregar(){
   if(window._fbCarregar){
     const dadosFb = await window._fbCarregar();
     if(dadosFb && dadosFb.length > 0){
-      processos = dadosFb;
+      /* junta com o que está neste computador: vale o mais novo de cada processo; excluído em outro computador não volta */
+      let local = []; try{ local = JSON.parse(localStorage.getItem('redecon_v1')) || []; }catch(e){ local = []; }
+      const excl = syncJuntarExclG(window._fbExclRemoto || {}, syncExclLocalG()); syncSalvarExclG(excl);
+      processos = syncMesclarG(dadosFb, local, excl, true, syncBaseSalva());
+      window._syncRemotoIni = dadosFb;   /* base = versão da nuvem (definida logo abaixo, depois da limpeza) */
+      _syncLocalNovo = JSON.stringify(processos) !== JSON.stringify(dadosFb);
       localStorage.setItem('redecon_v1', JSON.stringify(processos));
     } else {
       try{const r=localStorage.getItem('redecon_v1');if(r)processos=JSON.parse(r)}catch(e){}
@@ -1149,9 +1374,30 @@ async function carregar(){
   }
 
   limparProcessos(processos); // segurança: neutraliza texto que poderia virar código na tela
+  if(window._syncRemotoIni){ syncBaseDefinir(limparProcessos(window._syncRemotoIni)); window._syncRemotoIni = null; }
+  else if(!_syncBase){
+    if(window._fbErroLeitura) _syncBase = syncBaseSalva() || {};   /* sem conexão: vale a base da última sincronização (a edição feita aqui sem internet continua sendo mudança deste computador) */
+    else syncBaseDefinir(processos);   /* nuvem vazia de verdade: a base é o que está aqui */
+  }
+  _syncVisto = syncMapa(processos);   /* daqui em diante, o que mudar ganha _ts */
+  if(_syncLocalNovo){ _syncLocalNovo = false; salvar(); }   /* havia mudança deste computador que não tinha subido */
 
   // Migrar nome e variantes da etapa de taxa vistoria em TODOS os processos
   let precisaSalvar = false;
+  /* Transferência com bem entregue: a etapa "Taxa de transferência" passa a ter as abas de isenção (05/12/2026).
+     Só troca quando a mensagem ainda é a padrão antiga (não editada); mensagem editada fica como está. */
+  /* TAXA_TRANSF_ANTIGAS: definido junto de obterTemplate */
+  processos.forEach(p=>{
+    if(p.subtipo!=='Transferência com bem entregue' || !Array.isArray(p.etapas)) return;
+    const base = (_templateBase(p.tipo, p.subtipo)||[]).find(e=>e.nome==='Taxa de transferência');
+    if(!base || !base.msgVariantes) return;
+    p.etapas.forEach(et=>{
+      if(et.nome==='Taxa de transferência' && TAXA_TRANSF_ANTIGAS.includes(et.msg)){
+        et.msg = 'VARIANTES'; et.msgVariantes = JSON.parse(JSON.stringify(base.msgVariantes));
+        precisaSalvar = true;
+      }
+    });
+  });
   processos.forEach((p,pi)=>{
     p.etapas.forEach((et,ei)=>{
       if(et.tipo==='intervalo'&&et.temFim===undefined){
@@ -1278,9 +1524,23 @@ function verificarTransferencia(){
   const subtipo=document.getElementById('f-subtipo').value;
   const semPgto=['Transferência com bem entregue','Substituição de garantia'];
   document.getElementById('field-transferencia').style.display=semPgto.includes(subtipo)?'block':'none';
+  transfAutoPreencher();
+}
+/* Transferência com bem entregue: o consorciado digitado é o atual titular; o campo "de → para" já nasce "ATUAL → A DEFINIR"
+   (Fhellype, 05/12/2026). Se a pessoa editar o campo, ele para de acompanhar o nome. Troca o "A DEFINIR" no processo, quando souber. */
+function transfAutoPreencher(){
+  const f=document.getElementById('f-transferencia');
+  if(!f) return;
+  const transf=document.getElementById('f-subtipo').value==='Transferência com bem entregue';
+  const auto=f.dataset.auto==='1';
+  if(!transf){ if(auto){ f.value=''; f.dataset.auto=''; } return; }
+  if(f.value.trim() && !auto) return;   /* já digitado à mão: não mexe */
+  const atual=document.getElementById('f-nome').value.trim();
+  f.value=atual ? atual+' → A DEFINIR' : '';
+  f.dataset.auto=atual ? '1' : '';
 }
 function abrirModalNovo(){atualizarSubtipos();document.getElementById('f-abertura').value=today();document.getElementById('modal-novo').classList.add('open')}
-function fecharModalNovo(){document.getElementById('modal-novo').classList.remove('open');['f-nome','f-grupo','f-obs'].forEach(id=>{document.getElementById(id).value=''})}
+function fecharModalNovo(){document.getElementById('modal-novo').classList.remove('open');['f-nome','f-grupo','f-obs','f-transferencia'].forEach(id=>{document.getElementById(id).value=''});document.getElementById('f-transferencia').dataset.auto=''}
 
 async function processarNovoDaQuery(){
   const params = new URLSearchParams(location.search);
