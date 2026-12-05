@@ -4,7 +4,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Redecon — Gestão de Processos</title>
+<title>Redecon — Acompanhamento de Processos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
@@ -498,7 +498,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 <script src="moeda-br.js"></script>
 </head>
 <body>
-<script src="topbar-redecon.js" data-pagina="processos" data-titulo="Gestão de Processos"></script>
+<script src="topbar-redecon.js" data-pagina="processos" data-titulo="Acompanhamento de Processos"></script>
 <script type="module">
   import { requireAuth, userBadgeHTML } from './auth.js';
   requireAuth().then(user=>{
@@ -512,7 +512,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
   <aside class="sidebar">
     <div class="sidebar-brand"><div class="brand-dot"></div>Redecon</div>
     <div class="sidebar-sec">Menu</div>
-    <button class="sidebar-link active" onclick="voltarLista()"><i class="ti ti-list-check" style="font-size:16px"></i>Processos</button>
+    <button class="sidebar-link active" onclick="voltarLista()"><i class="ti ti-list-check" style="font-size:16px"></i>Acompanhamento</button>
     <button class="sidebar-link" onclick="abrirEstatisticas()"><i class="ti ti-chart-bar" style="font-size:16px"></i>Estatísticas</button>
     <a class="sidebar-link" href="painel-checklist-redecon.html"><i class="ti ti-clipboard-list" style="font-size:16px"></i>Checklist</a>
     <a class="sidebar-link" href="index.html"><i class="ti ti-home" style="font-size:16px"></i>Central</a>
@@ -522,7 +522,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 <div class="container">
   <div id="view-lista" class="view active">
     <div class="page-header">
-      <div><div class="page-title">Processos</div><div class="page-sub">Acompanhamento de créditos contemplados</div></div>
+      <div><div class="page-title">Acompanhamento</div><div class="page-sub">Etapas de cada processo de crédito contemplado</div></div>
       <button class="btn btn-primary" onclick="abrirModalNovo()"><i class="ti ti-plus"></i> Novo processo</button>
     </div>
     <div id="stats"></div>
@@ -560,6 +560,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 <div id="modal-novo" class="modal-backdrop">
   <div class="modal">
     <div class="modal-title">Novo processo</div>
+    <div style="background:var(--blue-light);border:1px solid var(--blue-border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12.5px;line-height:1.5;margin-bottom:12px">
+      <b>Processo com checklist começa no Checklist</b> (aba Processos → Criar processo). No fim do checklist, o botão "Criar processo no acompanhamento" cria o card aqui (ou liga ao card que já existe com o mesmo grupo/cota).
+      Use esta janela só para processo que não passa pelo checklist. <a href="painel-checklist-redecon.html" style="font-weight:600;color:var(--blue)">Ir para o Checklist →</a>
+    </div>
     <div class="field-row">
       <div class="field"><label>Consorciado</label><input type="text" id="f-nome" placeholder="Nome completo" oninput="transfAutoPreencher()"></div>
       <div class="field"><label>Grupo / Cota</label><input type="text" id="f-grupo" placeholder="ex: 1076/871"></div>
@@ -1557,22 +1561,56 @@ async function processarNovoDaQuery(){
   let emIframe = false;
   if(window.parent !== window){ try{ emIframe = window.parent.location.origin === location.origin; }catch(e){ emIframe = false; } }
   if(window.parent !== window && !emIframe){ history.replaceState({},'',location.pathname); return; }
+  if(params.get('vincular') && !emIframe){ history.replaceState({},'',location.pathname); return; }   /* ligar a um card existente só pelo próprio Checklist, nunca por link aberto direto */
   // Aberto direto por link (fora do checklist): pede confirmação antes de criar qualquer processo.
-  if(!emIframe && !confirm('Este link quer criar um processo novo para "'+nome+'".\n\nSó confirme se foi você que gerou este link pelo checklist. Criar o processo?')){
+  if(!emIframe && !confirm((params.get('vincular') ? 'Este link quer ligar um checklist a um processo que já existe ("'+nome+'").' : 'Este link quer criar um processo novo para "'+nome+'".')+'\n\nSó confirme se foi você que gerou este link pelo checklist. '+(params.get('vincular') ? 'Ligar ao processo existente?' : 'Criar o processo?'))){
     history.replaceState({},'',location.pathname); return;
   }
   const forcar = params.get('forcar') === '1';
   const avisarPai = (msg) => { if(emIframe){ try{ window.parent.postMessage(Object.assign({source:'redecon-processos'}, msg), location.origin); }catch(e){} } };
 
-  const existente = processos.find(p => p.nome.trim().toLowerCase()===nome.toLowerCase() && !p.concluido && !p.cancelado);
+  /* ligar o checklist a um card que já existe (criado à mão aqui): atualiza o "de → para" e completa grupo e crédito, sem criar outro (05/12/2026) */
+  const vincular = params.get('vincular');
+  if(vincular){
+    const alvo = processos.find(p => String(p.id) === String(vincular) && !p.concluido && !p.cancelado);
+    history.replaceState({},'',location.pathname);
+    if(!alvo){ avisarPai({tipo:'nao-achou'}); return; }
+    const t = textoSeguro(params.get('transferencia') || '');
+    const antes = alvo.transferencia || '';
+    if(t && alvo.subtipo === 'Transferência com bem entregue'){
+      /* lado ainda sem nome no checklist ([atual titular] / [novo titular]) mantém o que estava no card */
+      const [na, nn] = t.split('→').map(x => x.trim()), [aa, an] = antes.split('→').map(x => (x||'').trim());
+      const lado = (novo, velho) => (!novo || /^\[.*\]$/.test(novo)) ? (velho || novo || '') : novo;
+      alvo.transferencia = lado(na, aa) + ' → ' + lado(nn, an);
+    }
+    if(!alvo.grupo && grupo) alvo.grupo = grupo;
+    if(!alvo.credito && credito) alvo.credito = credito;
+    const jaLigado = (alvo.etapas && alvo.etapas[0] && (alvo.etapas[0].comentarios||[]).some(c => /^Processo ligado ao checklist do Painel/.test(c.texto||'')));
+    if(alvo.etapas && alvo.etapas[0] && (!jaLigado || (antes && antes !== alvo.transferencia))){ alvo.etapas[0].comentarios = alvo.etapas[0].comentarios || []; alvo.etapas[0].comentarios.push({data:today(), resp:'Redecon', texto:'Processo ligado ao checklist do Painel.' + (antes && antes !== alvo.transferencia ? ' De → para anterior: ' + antes + '.' : '')}); }
+    salvar(); renderLista();
+    if(window._ultimaGravacao){ try{ await window._ultimaGravacao; }catch(e){} }
+    avisarPai({tipo:'vinculado', nome: nomeExibicao(alvo), id: alvo.id});
+    if(!emIframe) abrirDetalhe(alvo.id);
+    return;
+  }
+
+  let existente = processos.find(p => p.nome.trim().toLowerCase()===nome.toLowerCase() && !p.concluido && !p.cancelado);
+  /* também acha o card criado à mão com o mesmo grupo/cota (e o mesmo tipo), para não duplicar */
+  const gcNorm = s => (String(s||'').match(/\d+/g) || []).map(n => String(parseInt(n,10))).join('/');
+  const gcPedido = gcNorm(grupo);
+  let porGrupo = false;
+  if(!existente && gcPedido.includes('/')){
+    existente = processos.find(p => !p.concluido && !p.cancelado && p.tipo === tipo && gcNorm(p.grupo) === gcPedido);
+    porGrupo = !!existente;
+  }
   if(existente && !forcar){
     history.replaceState({},'',location.pathname);
     if(emIframe){
       // Dentro do checklist: não perguntamos aqui, devolvemos a decisão para a página que chamou.
-      avisarPai({tipo:'ja-existe', nome: existente.nome, id: existente.id});
+      avisarPai({tipo:'ja-existe', nome: porGrupo ? nomeExibicao(existente) : existente.nome, id: existente.id, porGrupo, transf: existente.subtipo === 'Transferência com bem entregue'});
       return;
     }
-    const continuar = confirm('Já existe um processo em andamento com o nome "'+nome+'". Deseja criar outro processo mesmo assim?\n\n(Cancelar abre o processo já existente.)');
+    const continuar = confirm((porGrupo ? 'Já existe um processo em andamento com o mesmo grupo/cota ("'+nomeExibicao(existente)+'").' : 'Já existe um processo em andamento com o nome "'+nome+'".')+' Deseja criar outro processo mesmo assim?\n\n(Cancelar abre o processo já existente.)');
     if(!continuar){ abrirDetalhe(existente.id); return; }
   }
 
@@ -2031,7 +2069,7 @@ function renderListaFiltro(tipo){
     return ultimaInteracao(b)-ultimaInteracao(a);
   });
   const el=document.getElementById('lista');
-  if(!lista.length){el.innerHTML='<div class="empty"><i class="ti ti-inbox"></i>Nenhum processo encontrado.<br>Clique em "Novo processo" para começar.</div>';return}
+  if(!lista.length){el.innerHTML='<div class="empty"><i class="ti ti-inbox"></i>Nenhum processo encontrado.<br>Processo com checklist começa no Checklist (aba Processos); o card aparece aqui pelo botão "Criar processo no acompanhamento".</div>';return}
 
   if(tipo==='cancelado'){
     el.innerHTML='<div class="group-label">Cancelados ('+lista.length+')</div><div class="proc-list-card">'+lista.map(p=>renderCard(p)).join('')+'</div>';

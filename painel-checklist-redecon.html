@@ -460,7 +460,7 @@
       <li><b>Checklist:</b> preencha com as respostas. Renda abaixo do mínimo ou restrição que não sai: inclua o devedor solidário antes de gerar. Gere, envie os PDFs com as mensagens e clique em "Criar processo no acompanhamento".</li>
       <li><b>Documentos chegam:</b> no Checklist, marque cada um (✅ OK / ⚠️ Problema) e anote telefone, e-mail e os demais dados nos cards "Dados". Termo, DPS e GDI puxam daqui.</li>
       <li><b>Negativas:</b> complete CPF e nascimento e consulte as certidões (pré-validação; não vale para a HS).</li>
-      <li><b>Assinaturas e envio:</b> Termo de Opção (imóvel) e DPS pelo "Próximo". Na transferência, com a DPS já assinada: "🧾 Dados para o GDI", termos no GDI e envio a transferencias@hsconsorcio.com.br. Depois, siga na Gestão de Processos.</li>
+      <li><b>Assinaturas e envio:</b> Termo de Opção (imóvel) e DPS pelo "Próximo". Na transferência, com a DPS já assinada: "🧾 Dados para o GDI", termos no GDI e envio a transferencias@hsconsorcio.com.br. Depois, siga no Acompanhamento.</li>
     </ol>
   </div>
 </div>
@@ -2902,7 +2902,7 @@ function esteiraRender(){
   bar.innerHTML = '<span class="eb-passo">Passo ' + (i+1) + ' de ' + passos.length + ' · ' + ESTEIRA_NOME[ABA_ATUAL] + '</span>'
     + (faltas.length ? '<span class="eb-falta">⚠️ Falta: ' + escHTMLPainel(faltas.join(' · ')) + (ABA_ATUAL==='perg' ? '<br><span style="color:#2d6a3e">' + docs.trim() + '</span>' : '') + '</span>' : '<span class="eb-ok">✓ Nada pendente nesta etapa.' + docs + '</span>')
     + (prox ? '<button class="btn btn-coral" onclick="esteiraIr(\'' + prox + '\')">Próximo: ' + ESTEIRA_NOME[prox] + ' →</button>'
-            : '<span class="eb-ok">Fim da esteira no painel: siga na Gestão de Processos.</span>');
+            : '<span class="eb-ok">Fim da esteira no painel: siga no Acompanhamento.</span>');
   bar.classList.remove('hide'); document.body.classList.add('com-esteira');
   document.body.style.paddingBottom = (bar.offsetHeight + 16) + 'px';   /* reserva a altura real da barra */
 }
@@ -4096,7 +4096,7 @@ function _criarProcessoViaIframe(params, btn, textoOriginal, forcado){
     resolvido = true;
     frame.remove();
     restaurarBotao();
-    alert('Não foi possível confirmar a criação do processo (demorou demais para responder). Confira na aba Processos se ele foi criado, ou tente novamente.');
+    alert('Não foi possível confirmar a criação do processo (demorou demais para responder). Confira no Acompanhamento se ele foi criado, ou tente novamente.');
   }, 12000);
 
   function onMsg(e){
@@ -4111,8 +4111,20 @@ function _criarProcessoViaIframe(params, btn, textoOriginal, forcado){
     restaurarBotao();
     if(d.tipo === 'criado'){
       alert('✅ Processo "'+d.nome+'" criado no acompanhamento.');
+    } else if(d.tipo === 'vinculado'){
+      alert('✅ Checklist ligado ao processo "'+d.nome+'" do acompanhamento.');
+    } else if(d.tipo === 'nao-achou'){
+      alert('O processo do acompanhamento não foi encontrado (pode ter sido concluído ou excluído). Tente de novo.');
     } else if(d.tipo === 'ja-existe'){
-      if(confirm('Já existe um processo em andamento com o nome "'+d.nome+'". Deseja criar outro processo mesmo assim?\n\n(Cancelar não cria nada.)')){
+      if(d.porGrupo){
+        /* card criado à mão no acompanhamento com o mesmo grupo/cota: liga em vez de duplicar */
+        if(confirm('No acompanhamento já existe o processo "'+d.nome+'", com o mesmo grupo/cota.\n\nOK: usar esse processo'+(d.transf ? ' (o "de → para" é atualizado)' : '')+'.\nCancelar: escolher outra opção.')){
+          const pv = new URLSearchParams(params.toString()); pv.set('vincular', String(d.id)); pv.delete('forcar');
+          _criarProcessoViaIframe(pv, null, null, false);
+          return;
+        }
+      }
+      if(confirm('Já existe um processo em andamento '+(d.porGrupo ? 'com o mesmo grupo/cota' : 'com o nome "'+d.nome+'"')+'. Deseja criar outro processo mesmo assim?\n\n(Cancelar não cria nada.)')){
         _criarProcessoViaIframe(params, null, null, true);
       }
     }

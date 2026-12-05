@@ -26,17 +26,19 @@
     + '#rc-userbox .topbar-user button{background:none;border:1px solid #3a3b44;color:#c9cad1;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}'
     + '#rc-userbox .topbar-user button:hover{border-color:#ef3b16;color:#fff}'
     + '@media(max-width:900px){.rc-topbar{padding:0 12px;gap:10px}.rc-logo{height:26px}.rc-sep,.rc-titulo{display:none}.rc-nav a{padding:7px 9px;font-size:12px}#rc-userbox .topbar-user span{display:none}}'
-    + '@media(max-width:520px){.rc-topbar{gap:6px;padding:0 10px}.rc-logo{height:22px}.rc-nav{gap:0}.rc-nav a{padding:6px 6px;font-size:11.5px}#rc-userbox .topbar-user button{padding:3px 7px;font-size:11px}}'
+    + '@media(max-width:520px){.rc-nav a.rc-central{display:none}.rc-topbar{gap:6px;padding:0 10px}.rc-logo{height:18px}.rc-nav{gap:0}.rc-nav a{padding:6px 4px;font-size:11px}#rc-userbox .topbar-user button{padding:3px 7px;font-size:11px}}'
     + '@media print{.rc-topbar{display:none!important}}';
 
   var links = [
-    ['central', 'index.html', 'Central'],
-    ['processos', 'redecon_processos.html', 'Processos'],
-    ['checklist', 'painel-checklist-redecon.html', 'Checklist'],
-    ['simulacoes', 'simulacao.html', 'Simulações']
+    /* ordem do fluxo (05/12/2026): o processo começa no Checklist (aba Processos) e o card do Acompanhamento é criado de lá */
+    ['central', 'index.html', 'Central', 'Início', 'rc-central'],
+    ['checklist', 'painel-checklist-redecon.html', 'Checklist', 'Começa aqui: processos do cliente, perguntas e checklist'],
+    ['processos', 'redecon_processos.html', 'Acompanhamento', 'Etapas de cada processo até a conclusão'],
+    ['simulacoes', 'simulacao.html', 'Simulações', 'Simulação de contemplação']
   ];
   var nav = links.map(function(l){
-    return '<a href="' + l[1] + '"' + (l[0] === pagina ? ' class="on" aria-current="page"' : '') + '>' + l[2] + '</a>';
+    var cls = [l[4] || '', l[0] === pagina ? 'on' : ''].filter(Boolean).join(' ');
+    return '<a href="' + l[1] + '" title="' + l[3] + '"' + (cls ? ' class="' + cls + '"' : '') + (l[0] === pagina ? ' aria-current="page"' : '') + '>' + l[2] + '</a>';
   }).join('');
 
   var html = '<header class="rc-topbar">'
@@ -52,4 +54,9 @@
   st.textContent = css;
   document.head.appendChild(st);
   document.body.insertAdjacentHTML('afterbegin', html);
+  /* celular: o logo já leva à Central; o atalho da página aberta fica à vista */
+  function mostrarAtivo(){ try{ var nv = document.querySelector('.rc-nav'), on = nv && nv.querySelector('a.on'); if(on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, on.offsetLeft - nv.offsetLeft - 8); }catch(e){} }
+  mostrarAtivo();
+  window.addEventListener('resize', mostrarAtivo);
+  try{ var ub = document.getElementById('rc-userbox'); if(ub && window.MutationObserver) new MutationObserver(mostrarAtivo).observe(ub, {childList:true, subtree:true}); }catch(e){}   /* o e-mail e o Sair entram depois do login e apertam o menu */
 })();
