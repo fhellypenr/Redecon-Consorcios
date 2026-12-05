@@ -701,7 +701,7 @@
         <div class="field" style="flex:1"><label>Seguro prestamista (R$)</label><input type="text" id="f_seguro" data-moeda inputmode="decimal" placeholder="Ex.: 129,40"></div>
       </div>
       <div class="field"><label>Renda mínima a comprovar (R$) — calculada: (parcela + seguro) × 3, ajustável</label><input type="text" id="f_renda" data-moeda inputmode="decimal" placeholder="Preenchida automaticamente"><div class="hint" id="f_renda_hint"></div></div>
-      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1% do bem de referência atual, imóvel e veículo) aparece com o valor exato nas custas do novo titular.</div><label style="margin-top:8px">Isenção da taxa de transferência</label><select id="f_isencao"><option value="">Sem isenção</option><option value="parentesco">Parentesco com o atual titular (cônjuge, pai ou filho)</option><option value="socios">Pessoa física e empresa dos mesmos sócios</option></select><div class="hint">Marque pela resposta do cliente (vem do Bloco 1 das Perguntas). O checklist do novo titular pede o comprovante (certidão ou contrato social) e as custas avisam que a isenção depende da administradora.</div></div>
+      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1% do bem de referência atual, imóvel e veículo) aparece com o valor exato nas custas do novo titular.</div><label style="margin-top:8px">Isenção da taxa de transferência</label><select id="f_isencao"><option value="">Sem isenção</option><option value="parentesco">Parentesco com o atual titular (cônjuge, pai ou filho)</option><option value="socios">Pessoa física e empresa dos mesmos sócios</option></select><div class="hint">Marque quando souber do parentesco ou dos mesmos sócios (costuma aparecer na conversa; não vai nas Perguntas do veículo). O checklist do novo titular pede o comprovante (certidão ou contrato social) e as custas avisam que a isenção depende da administradora.</div></div>
       <div id="fin_bem_wrap">
         <div class="field"><label id="f_fundo_label">Fundo comum (R$)</label><input type="text" id="f_fundo" data-moeda inputmode="decimal" placeholder="Ex.: 400.000,00"></div>
         <div class="field"><label id="f_valbem_label">Valor mínimo do imóvel (R$) — calculado: igual ao fundo comum, ajustável</label><input type="text" id="f_valbem" data-moeda inputmode="decimal" placeholder="Preenchido automaticamente"></div>
@@ -3599,7 +3599,17 @@ function gerarPerguntas(){
     extra = `*Sobre o veículo*
 Qual o ano de fabricação?`;
   }
-  if(temDevSolidario){
+  if(vTransfP && !temDevSolidario){
+    /* transferência de veículo, novo titular: versão curta (Fhellype, 05/12/2026). Uma pergunta por linha, na ordem que define o checklist */
+    b1 = `*Sobre o novo comprador* 😊
+Para montar o checklist só com os documentos do seu caso:
+
+1️⃣ A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
+2️⃣ Estado civil: solteiro(a), casado(a), divorciado(a) ou viúvo(a)? Se não for casado(a), vive em união estável?
+3️⃣ Fonte de renda (sua e do cônjuge, se houver): CLT, funcionário público, empresário (Simples, MEI ou outro regime), autônomo ou aposentado?
+_A renda líquida precisa ser de pelo menos ${rendaTxt}; a do casal pode ser somada._ Com os comprovantes, chega nesse valor?
+4️⃣ Você ou o cônjuge têm restrição no SPC/Serasa? _Se tiver, é preciso regularizar antes do envio._`;   /* parentesco/isenção não se pergunta: aparece na conversa e é marcado no Financeiro (Fhellype, 05/12/2026) */
+  } else if(temDevSolidario){
     /* com devedor solidário (qualquer processo): quem inclui o devedor não comprova renda; a renda é do devedor */
     b1 = `*📌 VOCÊ E SEU CÔNJUGE*
 Para darmos andamento no processo, preciso das informações abaixo, por gentileza 😊
@@ -3688,10 +3698,13 @@ ${linhasEC.join('\n')}
 • O imóvel é produto de venda do CNPJ (ativo circulante) ou faz parte do capital social da empresa (ativo imobilizado)?`;
     }
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
-    b2 = `*Sobre o veículo e o seu cadastro* 🚗
+    /* atual titular: versão curta (Fhellype, 05/12/2026); o título leva o primeiro nome, porque às vezes vai para quem intermedia */
+    const atPJ = String((document.getElementById('v_at_doc')||{}).value||'').replace(/\D/g,'').length === 14;   /* atual titular empresa: sem primeiro nome e sem cônjuge */
+    const atPrim = atPJ ? '' : (((document.getElementById('v_at_nome')||{}).value||'').trim().split(/\s+/)[0] || '');
+    const atNomeCurto = atPrim ? atPrim.charAt(0).toLocaleUpperCase('pt-BR') + atPrim.slice(1).toLocaleLowerCase('pt-BR') : '';
+    b2 = `*Veículo e cadastro${atNomeCurto ? ' — ' + atNomeCurto : ' do atual titular'}* 🚗
 • O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
-• Você é casado(a) ou vive em união estável? Se sim, me passe o nome completo do cônjuge: ele(a) também assina o termo de transferência, de forma digital, e entra no seu cadastro. Os documentos e dados dele(a) vão na lista que eu te mando.
-• Algum outro dado do seu cadastro mudou desde a contratação (endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
+• Algum dado do cadastro mudou desde a contratação (endereço, e-mail${atPJ ? '' : ' ou estado civil'})? Se sim, informe só o que mudou.`;   /* estado civil e cônjuge do atual titular vêm do cadastro da cota: não perguntar (Fhellype, 05/12/2026) */
   } else {
     b2 = pergBloco2Veic();
   }
