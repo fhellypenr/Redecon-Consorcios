@@ -1057,6 +1057,7 @@ function onFormChange(){
   document.getElementById('p_utz_wrap').classList.toggle('hide', modo!=='imovel' || avulso);
   document.getElementById('v_cond_box').classList.toggle('hide', vTransf);   /* transferência: o veículo já é o entregue */
   document.getElementById('v_transf_box').classList.toggle('hide', !vTransf || avulso);
+  if(vTransf && !avulso){ const at = document.getElementById('v_at_nome'); if(at && !at.value.trim() && at.dataset.auto !== PROC_ATUAL){ const n = atualDoNomeProcesso(); if(n){ at.value = n.toLocaleUpperCase('pt-BR'); at.dataset.auto = PROC_ATUAL || ''; } } }   /* uma vez por processo: se apagar de propósito, não volta */   /* atual titular já vem do nome do processo */
   document.getElementById('f_bemref_wrap').classList.toggle('hide', avulso || !(vTransf || (modo==='imovel' && transf)));
   if(vTransf && (chipVals('v_cond')[0]||'usado')!=='usado') document.querySelectorAll('#v_cond .chip').forEach(c=>c.classList.toggle('on', c.dataset.v==='usado'));
   document.getElementById('v_vendpj').closest('label').classList.toggle('hide', vTransf);
@@ -1772,6 +1773,12 @@ function nomeCapaConsorciado(transf){
   return n || pNome || '[Nome]';
 }
 /* transferência: o checklist só sai quando se sabe quem fica com a cota (Fhellype, 04/12/2026) */
+/* atual titular pelo nome do processo: "ATUAL PARA NOVO" → ATUAL; sem "PARA", o nome sem grupo/cota na frente (Fhellype, 05/12/2026) */
+function atualDoNomeProcesso(){
+  const n = String(PROC_ATUAL || '').trim();   /* só o nome do processo: a capa (p_nome) é do novo titular */
+  const m = n.match(/^(.+?)\s+PARA\s+.+$/i);
+  return (m ? m[1] : n).replace(/^[\d\s\/.\-]+/, '').replace(/^PARA\s+/i, '').replace(/\s+PARA$/i, '').replace(/\s+/g, ' ').trim();
+}
 function novoTitularNome(){ const g = id => document.getElementById(id); return ((chipVals('c_tipo')[0]||'pf')==='pj' ? g('pj_nome').value : g('c_nome').value).trim(); }
 function ehTransf(){ const modo = chipVals('modo')[0]||'imovel'; return modo==='veiculo' ? (chipVals('v_utz')[0]||'aquisicao')==='transf_bem' : chipVals('p_utz').includes('transf_bem'); }
 function gerar(manual){
@@ -3700,7 +3707,7 @@ ${linhasEC.join('\n')}
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
     /* atual titular: versão curta (Fhellype, 05/12/2026); o título leva o primeiro nome, porque às vezes vai para quem intermedia */
     const atPJ = String((document.getElementById('v_at_doc')||{}).value||'').replace(/\D/g,'').length === 14;   /* atual titular empresa: sem primeiro nome e sem cônjuge */
-    const atPrim = atPJ ? '' : (((document.getElementById('v_at_nome')||{}).value||'').trim().split(/\s+/)[0] || '');
+    const atPrim = atPJ ? '' : ((((document.getElementById('v_at_nome')||{}).value||'').trim() || atualDoNomeProcesso()).split(/\s+/)[0] || '');
     const atNomeCurto = atPrim ? atPrim.charAt(0).toLocaleUpperCase('pt-BR') + atPrim.slice(1).toLocaleLowerCase('pt-BR') : '';
     b2 = `*Veículo e cadastro${atNomeCurto ? ' — ' + atNomeCurto : ' do atual titular'}* 🚗
 • O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
