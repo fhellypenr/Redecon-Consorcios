@@ -72,6 +72,13 @@
   body.com-esteira{padding-bottom:78px}
   @media print{body.com-esteira{padding-bottom:0 !important}}
   @media(max-width:600px){.esteirabar{padding:8px 10px;gap:6px}.esteirabar .eb-passo{white-space:normal}body.com-esteira{padding-bottom:120px}}
+  .maiusc, table.neg .pcab input[placeholder="Nome"], table.neg .pcab input[placeholder="Parte no processo"]{text-transform:uppercase}
+  #gdiModal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+  #gdiModal .gdi-box{background:#fff;border-radius:12px;max-width:760px;width:100%;padding:18px 20px}
+  #gdiModal h3{font-size:16px;color:var(--navy,#1e3460);margin-bottom:4px}
+  #gdiModal .gdi-pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.55;background:#f4f6fa;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0 14px}
+  .ini-passos{margin:6px 0 0 20px;font-size:14px;line-height:1.6}
+  .ini-passos li{margin:8px 0}
   .tipobar{padding:14px 22px 0}
   .tipobar .sec{margin-bottom:0;background:#fff}
   @media(max-width:600px){.tipobar{padding:10px 10px 0}}
@@ -371,6 +378,7 @@
   });
 </script>
 <nav class="tabs">
+  <button data-t="ini" onclick="abrirTab('ini')">Início</button>
   <button data-t="proc" onclick="abrirTab('proc')">🗂 Processos</button>
   <button data-t="pre" onclick="abrirTab('pre')">Pré-análise</button>
   <button data-t="perg" onclick="abrirTab('perg')">Perguntas</button>
@@ -440,6 +448,22 @@
 </div>
 
 
+<div id="tab_ini" class="page hide">
+  <div class="panelbox">
+    <h3>Como começar um processo</h3>
+    <p class="desc">Siga nesta ordem. A barra no rodapé mostra em que passo você está, o que falta e o próximo passo.</p>
+    <ol class="ini-passos">
+      <li><b>Processos → ➕ Criar processo.</b> Nome do cliente (na transferência: <i>ATUAL PARA NOVO</i>) e o tipo (imóvel ou veículo).</li>
+      <li><b>No topo, "Tipo de processo":</b> marque a utilização (ex.: Transferência com bem entregue). As perguntas e o checklist se ajustam sozinhos.</li>
+      <li><b>Checklist → Processo e Financeiro:</b> grupo, cota, crédito, parcela e seguro (extrato do NewCon). Na transferência, também o bem de referência (taxa de 1%).</li>
+      <li><b>Perguntas:</b> copie e envie. Imóvel: depois da Pré-análise da matrícula. Transferência: Bloco 1 no privado do novo titular; Bloco 2 ao atual titular.</li>
+      <li><b>Checklist:</b> preencha com as respostas. Renda abaixo do mínimo ou restrição que não sai: inclua o devedor solidário antes de gerar. Gere, envie os PDFs com as mensagens e clique em "Criar processo no acompanhamento".</li>
+      <li><b>Documentos chegam:</b> no Checklist, marque cada um (✅ OK / ⚠️ Problema) e anote telefone, e-mail e os demais dados nos cards "Dados". Termo, DPS e GDI puxam daqui.</li>
+      <li><b>Negativas:</b> complete CPF e nascimento e consulte as certidões (pré-validação; não vale para a HS).</li>
+      <li><b>Assinaturas e envio:</b> Termo de Opção (imóvel) e DPS pelo "Próximo". Na transferência, com a DPS já assinada: "🧾 Dados para o GDI", termos no GDI e envio a transferencias@hsconsorcio.com.br. Depois, siga na Gestão de Processos.</li>
+    </ol>
+  </div>
+</div>
 <div id="tab_proc" class="page hide">
   <div class="panelbox">
     <h3>Meus processos</h3>
@@ -672,6 +696,7 @@
         <div class="field" style="flex:1"><label>Seguro prestamista (R$)</label><input type="text" id="f_seguro" data-moeda inputmode="decimal" placeholder="Ex.: 129,40"></div>
       </div>
       <div class="field"><label>Renda mínima a comprovar (R$) — calculada: (parcela + seguro) × 3, ajustável</label><input type="text" id="f_renda" data-moeda inputmode="decimal" placeholder="Preenchida automaticamente"><div class="hint" id="f_renda_hint"></div></div>
+      <div class="field hide" id="f_bemref_wrap"><label>Bem de referência atual da cota (R$) — para a taxa de transferência de 1%</label><input type="text" id="f_bemref" data-moeda inputmode="decimal" placeholder="Ex.: 95.000,00"><div class="hint">A taxa (1%) aparece com o valor exato nas custas do novo titular.</div></div>
       <div id="fin_bem_wrap">
         <div class="field"><label id="f_fundo_label">Fundo comum (R$)</label><input type="text" id="f_fundo" data-moeda inputmode="decimal" placeholder="Ex.: 400.000,00"></div>
         <div class="field"><label id="f_valbem_label">Valor mínimo do imóvel (R$) — calculado: igual ao fundo comum, ajustável</label><input type="text" id="f_valbem" data-moeda inputmode="decimal" placeholder="Preenchido automaticamente"></div>
@@ -838,6 +863,21 @@
       <label class="switch"><input type="checkbox" id="v_temproc" onchange="document.getElementById('v_proc_wrap').classList.toggle('hide', !this.checked)"> Tem procurador</label>
       <div class="field hide" id="v_proc_wrap"><label>Nome do procurador (opcional)</label><input type="text" id="v_procnome" placeholder="Nome"></div>
       <div class="field" style="margin-top:8px"><label>Identificação do veículo (opcional)</label><input type="text" id="v_id" placeholder="Ex.: Onix 1.0 2021 — placa ABC1D23"></div>
+      <div class="hide" id="v_transf_box" style="margin-top:10px">
+        <div class="field"><label>Atual titular (nome completo)</label><input type="text" id="v_at_nome" class="maiusc" placeholder="Do cadastro da cota"></div>
+        <div class="field"><label>CPF / CNPJ do atual titular</label><input type="text" id="v_at_doc" placeholder="Do cadastro da cota"></div>
+        <label style="margin-top:6px">Dados do veículo para o termo de ciência (do CRLV)</label>
+        <div class="inline">
+          <div class="field" style="flex:1"><input type="text" id="v_fab" class="maiusc" placeholder="Fabricante"></div>
+          <div class="field" style="flex:1"><input type="text" id="v_mod" class="maiusc" placeholder="Modelo"></div>
+        </div>
+        <div class="inline">
+          <div class="field" style="flex:2"><input type="text" id="v_chassi" class="maiusc" placeholder="Chassi"></div>
+          <div class="field" style="flex:1"><input type="text" id="v_ano" placeholder="Ano/modelo"></div>
+          <div class="field" style="flex:1"><input type="text" id="v_placa" class="maiusc" placeholder="Placa"></div>
+        </div>
+        <div class="hint">Usados no botão "🧾 Dados para o GDI". Os outros dados do atual titular vêm do cadastro da cota.</div>
+      </div>
       <div class="hint" id="v_regras_hint">Regras internas do bem (não vão no checklist): quitado, sem alienação, sem sinistro, sem leilão, sem remarcação de chassi/motor e dentro do limite de anos do regulamento.</div>
     </div>
   </div>
@@ -1006,6 +1046,8 @@ function onFormChange(){
   document.getElementById('sec_devs').classList.toggle('hide', avulso);
   document.getElementById('p_utz_wrap').classList.toggle('hide', modo!=='imovel' || avulso);
   document.getElementById('v_cond_box').classList.toggle('hide', vTransf);   /* transferência: o veículo já é o entregue */
+  document.getElementById('v_transf_box').classList.toggle('hide', !vTransf || avulso);
+  document.getElementById('f_bemref_wrap').classList.toggle('hide', avulso || !(vTransf || (modo==='imovel' && transf)));
   if(vTransf && (chipVals('v_cond')[0]||'usado')!=='usado') document.querySelectorAll('#v_cond .chip').forEach(c=>c.classList.toggle('on', c.dataset.v==='usado'));
   document.getElementById('v_vendpj').closest('label').classList.toggle('hide', vTransf);
   pergAcompanharTipo();
@@ -1237,7 +1279,7 @@ function slideComoFuncionaVeic(papel){
       <h4>📋 Etapas</h4>
       <p contenteditable="true">1. Termos de transferência e de ciência: emitidos pela Redecon e enviados pela administradora para a assinatura digital do atual e do novo titular, junto com a taxa de transferência.</p>
       <p contenteditable="true">2. Análise do cadastro do novo titular e vistoria digital do veículo.</p>
-      <p contenteditable="true">3. Aprovado o cadastro: contrato de alienação e Termo de Opção para assinatura digital, gravame em nome do novo titular e transferência do veículo no DETRAN. Não há pagamento ao atual titular.</p>
+      <p contenteditable="true">3. Aprovado o cadastro: contrato de alienação e Termo de Opção para assinatura digital do novo titular, gravame em nome dele e ATPV-e assinado pelos dois para a transferência no DETRAN. Não há pagamento ao atual titular.</p>
       ${parte}
       ${papel==='novo' ? '<p contenteditable="true">Alguns documentos têm validade curta (comprovante de residência e documentos de renda). Se vencerem durante a transferência, pediremos somente a versão atualizada deles.</p>' : ''}
     </div>
@@ -1364,9 +1406,19 @@ function veicCustas(bem, cond){
   }
   return c;
 }
+/* texto da taxa de transferência: 1% do bem de referência atual, com o valor quando informado */
+function taxaTransfTexto(modo){
+  const v = (typeof MoedaBR!=='undefined') ? String(MoedaBR.normalizar(document.getElementById('f_bemref').value)||'') : '';
+  let valor = '';
+  if(/^\d{1,3}(\.\d{3})*,\d{2}$/.test(v)){   /* só valor numérico válido entra no PDF */
+    const centavos = Math.round(parseFloat(v.replace(/\./g,'').replace(',','.')) * 100);   /* 1% em centavos, arredondado */
+    if(centavos > 0) valor = ' No seu processo: ' + MoedaBR.rs((Math.round(centavos/100)/100).toFixed(2).replace('.',',')) + ' (1% de ' + MoedaBR.rs(v) + ').';
+  }
+  return '1% do valor do bem de referência atual da cota, lançada pela administradora' + (modo==='veiculo' ? ' e paga por boleto' : '') + '.' + escHTMLPainel(valor) + ' Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).';
+}
 function veicCustasTransf(){
   return [
-    ['Taxa de transferência','1% do valor do bem de referência atual da cota, lançada pela administradora. Paga pelo novo titular, salvo outro acordo entre as partes. Isenção somente nos casos previstos pela administradora (ex.: entre cônjuges, de pai para filho ou entre a pessoa física e a empresa dos mesmos sócios).'],
+    ['Taxa de transferência', taxaTransfTexto('veiculo')],
     ['Gravame','Taxa cobrada pelo DETRAN e pelos sistemas de registro (GECOV-NEXXUS e CETIP/B3) para registrar a alienação fiduciária do veículo em seu nome. Paga por boleto após a aprovação do cadastro. Varia de acordo com cada estado.'],
     ['Vistoria digital do veículo','Valor de R$ 50,00 para veículos leves e de R$ 100,00 para demais veículos, no mesmo boleto do gravame.'],
     ['Transferência no DETRAN','Taxa paga pelo novo titular para a transferência do veículo para o seu nome.'],
@@ -1382,8 +1434,8 @@ const VEIC_DOCS_TRANSF = [
 function veicInfoTransf(){
   return [
     ['Sem pagamento','O crédito da cota já foi utilizado. Neste processo não há pagamento da administradora ao atual titular.'],
-    ['Vistoria digital','O link da vistoria é enviado por SMS e WhatsApp ao telefone informado. Basta acessar e tirar as fotos conforme indicado.'],
-    ['Documento do veículo (ATPV)','Será solicitado no final, após a aprovação, preenchido em nome do novo titular, com as assinaturas reconhecidas por autenticidade ou assinatura digital em PDF.'],
+    ['Vistoria digital','A Redecon recebe o link da vistoria e encaminha para quem estiver com o veículo. Basta acessar e tirar as fotos conforme indicado.'],
+    ['Documento do veículo (ATPV)','Será solicitado no final, após a aprovação: ATPV-e em nome do novo titular, assinado pelo atual e pelo novo titular, com assinatura digital no formato aceito pelo DETRAN ou física com firma reconhecida por verdadeiro, enviada digitalizada.'],
     ['Gravame e transferência','Com o cadastro aprovado, o gravame é incluído em nome do novo titular e o veículo fica liberado para a transferência no DETRAN. Concluída a transferência, a administradora finaliza o processo.'],
   ];
 }
@@ -1677,6 +1729,15 @@ function slideFinal(){
   </div>`;
 }
 
+/* capa do consorciado: na transferência com bem entregue o processo leva os dois nomes ("ATUAL PARA NOVO"), então a capa usa o novo titular */
+function nomeCapaConsorciado(transf){
+  const g = id => document.getElementById(id);
+  const pNome = g('p_nome').value.trim();
+  if(!transf) return pNome || '[Nome]';
+  const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
+  const n = (pj ? g('pj_nome').value.trim() : g('c_nome').value.trim());
+  return n ? escHTMLPainel(n) : (pNome || '[Nome]');
+}
 function gerar(){
   AJ = ajColetar();   /* guarda os ajustes feitos direto no checklist antes de montar de novo */
   if((chipVals('emissao')[0]||'completo')==='avulso') return gerarAvulso();
@@ -1684,7 +1745,7 @@ function gerar(){
   utzExclusivo();
   const utz = chipVals('p_utz');
   if(!utz.length){ alert('Selecione ao menos um tipo de utilização.'); return; }
-  const nomeCapa = document.getElementById('p_nome').value.trim() || '[Nome]';
+  const nomeCapa = nomeCapaConsorciado(utz.includes('transf_bem'));
   const dataC = document.getElementById('p_data').value.trim();
   const valorC = document.getElementById('p_valor').value.trim();
   const grupoC = document.getElementById('p_grupo').value.trim();
@@ -1869,7 +1930,7 @@ function gerar(){
 
   /* custas do consorciado */
   const custas = transf ? [
-    ['Taxa de transferência','1% do valor total da carta de crédito, lançada pela HS. Paga pelo novo titular, salvo outro acordo entre as partes.'],
+    ['Taxa de transferência', taxaTransfTexto('imovel')],
     ['Vistoria do imóvel','R$ 1.100,00 para imóveis de até 1.000 m², paga por boleto (o crédito já foi utilizado). Avalia o valor de mercado e a regularidade do imóvel.'],
     ['ITBI e Registro de Imóveis','ITBI da Prefeitura sobre a transmissão do imóvel (custa do novo titular) e averbação do contrato no Registro de Imóveis (Emolumentos e FUNREJUS, quando for o caso).'],
     ['Instrumento particular com força de escritura pública','Confeccionado pela HS. A forma de cobrança será informada pela administradora.'],
@@ -2009,6 +2070,7 @@ function gerar(){
   bar += barraPDFs(nomeCapa, temVend ? (transf ? ['PDF do atual titular','Atual titular'] : ['PDF dos vendedores','Vendedores']) : null);
   bar += `<button class="btn btn-light" onclick="criarProcessoNoAcompanhamento('imovel', this)">🗂️ Criar processo no acompanhamento</button>`;
   if(utz.includes('aquisicao') || transf) bar += `<button class="btn btn-light" onclick="abrirTermoOpcao()">📝 Gerar Termo de Opção</button>`;
+  if(transf) bar += `<button class="btn btn-light" onclick="abrirGdi()">🧾 Dados para o GDI</button>`;
   if(dpsDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDPS()">🛡️ Gerar DPS</button>`;
   bar += '</div>';
   html = bar + html;
@@ -2033,6 +2095,18 @@ function abrirTermoOpcao(){
   termoMostrarAba();
   abrirTab('termo', true);
   termoCarregar(true);
+}
+/* dados que vão para documentos sempre em MAIÚSCULAS (Fhellype 04/12/2026); e-mail e códigos ficam como estão */
+function maiusculasDoc(o){
+  if(Array.isArray(o)) return o.map(maiusculasDoc);
+  if(o && typeof o==='object'){
+    Object.keys(o).forEach(k=>{
+      const v = o[k];
+      if(v && typeof v==='object') maiusculasDoc(v);
+      else if(typeof v==='string' && /nome|razao|titular|prof|desc|banco|(^|\.)ri$/i.test(k) && !/email|origem/i.test(k)) o[k] = v.toLocaleUpperCase('pt-BR');
+    });
+  }
+  return o;
 }
 function termoGravarPrefill(silencioso){
   const g = id => document.getElementById(id);
@@ -2082,7 +2156,7 @@ function termoGravarPrefill(silencioso){
   d['i.fls'] = g('i_termo_fls').value.trim();
   d['i.ri'] = g('i_termo_ri').value.trim();
   Object.keys(d).forEach(k => { if(!d[k]) delete d[k]; });
-  try{ localStorage.setItem('redecon_termo_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d})); }
+  try{ localStorage.setItem('redecon_termo_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d:maiusculasDoc(d)})); }
   catch(e){ if(!silencioso) alert('Não foi possível passar os dados ao Termo neste navegador. Ele vai abrir em branco.'); }
   return true;
 }
@@ -2167,7 +2241,7 @@ function dcompGravarPrefill(silencioso){
     soc: temProc || g('v_vendpj').checked, sNome: vDados.socio || '', sCpf: vDados.socioCpf || '',
     placa,
   };
-  try{ localStorage.setItem('redecon_dcomp_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d})); }
+  try{ localStorage.setItem('redecon_dcomp_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d:maiusculasDoc(d)})); }
   catch(e){ if(!silencioso) alert('Não foi possível passar os dados para o formulário neste navegador.'); return false; }
   return true;
 }
@@ -2204,7 +2278,7 @@ function dpsGravarPrefill(silencioso){
   const dc = confDadosDe(/^dados (pessoais|do novo titular)/, d.nome);   /* anotado na conferência */
   if(dc){ if(dc.email) d.email = dc.email; const t = (dc.tel||'').replace(/\D/g,''); if(t.length===11) d.cel = dc.tel; else if(t.length===10) d.tel = dc.tel; }
   Object.keys(d).forEach(k => { if(!d[k]) delete d[k]; });
-  try{ localStorage.setItem('redecon_dps_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d})); }
+  try{ localStorage.setItem('redecon_dps_prefill', JSON.stringify({ts:Date.now(), origem:(PROC_ATUAL || g('p_nome').value.trim() || ''), d:maiusculasDoc(d)})); }
   catch(e){ if(!silencioso) alert('Não foi possível passar os dados à DPS neste navegador. Ela vai abrir em branco.'); }
   return true;
 }
@@ -2463,7 +2537,7 @@ function gerarAvulso(){
 function gerarVeiculo(){
   const bem = document.getElementById('v_bem').value;
   const cond = chipVals('v_cond')[0]||'usado';
-  const nomeCapa = document.getElementById('p_nome').value.trim() || '[Nome]';
+  const nomeCapa = nomeCapaConsorciado((chipVals('v_utz')[0]||'aquisicao')==='transf_bem');
   const dataC = document.getElementById('p_data').value.trim();
   const valorC = document.getElementById('p_valor').value.trim();
   const grupoC = document.getElementById('p_grupo').value.trim();
@@ -2552,7 +2626,7 @@ function gerarVeiculo(){
   if(transf) html += slideComoFunciona('atual', 'veiculo');
   const vId = document.getElementById('v_id').value.trim();
   let docs = (transf ? VEIC_DOCS_TRANSF : reemb ? veicDocsReembolso(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
-  /* transferência: o cadastro do atual titular permanece; o que mudou e o celular da vistoria vão na aba Perguntas (Fhellype, 04/12/2026) */
+  /* transferência: o cadastro do atual titular permanece; o que mudou vai na aba Perguntas; a vistoria é recebida pela Redecon (Fhellype, 04/12/2026) */
   if(!transf && document.getElementById('v_vendpj').checked){
     docs.forEach(c=>{ if(c.t==='Dados do vendedor') c.d += '\nComo o vendedor é Pessoa Jurídica, informar também o nome completo e o CPF do sócio administrador.'; });
   }
@@ -2576,6 +2650,7 @@ function gerarVeiculo(){
   bar += barraPDFs(nomeCapa, transf ? ['PDF do atual titular e veículo','Atual titular e veiculo'] : ['PDF do veículo e vendedor','Veiculo e vendedor']);
   bar += `<button class="btn btn-light" onclick="criarProcessoNoAcompanhamento('veiculo', this)">🗂️ Criar processo no acompanhamento</button>`;
   if(!transf) bar += `<button class="btn btn-light" onclick="abrirDadosComp()">📋 Dados complementares (HS)</button>`;
+  else bar += `<button class="btn btn-light" onclick="abrirGdi()">🧾 Dados para o GDI</button>`;
   if(dpsDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDPS()">🛡️ Gerar DPS</button>`;
   bar += '</div>';
   html = bar + html;
@@ -2631,7 +2706,7 @@ function esteiraFaltas(t){
   const reg = nome => NEG.pessoas.find(x => mesmoNome(x.nome, nome));
   const falta = (nome, campo) => { const p = reg(nome); return !p || !String(p[campo]||'').trim(); };
   const lista = (arr, rot) => { const a = arr.filter(Boolean); if(a.length) f.push(rot + ' de ' + a.join(', ')); };
-  if(t==='perg' && !avulso && !g('f_renda').value.trim()) f.push('parcela e seguro no Checklist (Financeiro), para a renda mínima aparecer nas perguntas');
+  if(t==='perg' && !avulso && !g('f_renda').value.trim()) f.push('parcela e seguro no Checklist (Financeiro), para o valor da renda mínima aparecer nas perguntas');
   if(t==='chk'){
     if(!avulso){
       if(!P.cons) f.push('nome do consorciado');
@@ -2661,6 +2736,93 @@ function esteiraFaltas(t){
   if(t==='dcomp' && P.cons && falta(P.cons, 'cpf')) f.push((P.pj ? 'CNPJ' : 'CPF') + ' de ' + P.cons + ' (Dados complementares)');
   return f;
 }
+/* ===================== DADOS PARA O GDI (transferência com bem entregue) =====================
+   Os termos são gerados no GDI (a HS não aceita preenchido à mão nem editado). Aqui fica a ficha para copiar campo a campo, em MAIÚSCULAS. */
+function gdiTexto(){
+  const g = id => document.getElementById(id);
+  const modo = chipVals('modo')[0]||'imovel';
+  const U = v => String(v||'').trim().toLocaleUpperCase('pt-BR') || '[PREENCHER]';
+  const E = v => String(v||'').trim() || '[PREENCHER]';
+  const neg = nome => (nome && NEG.pessoas.find(x => mesmoNome(x.nome, nome))) || {};
+  const dados = (re, nome) => (nome && confDadosDe(re, nome)) || {};
+  const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
+  const ec = g('c_ec').value, temCj = ec==='casado' || ec==='solteiro_ue';
+  const regime = ec!=='casado' ? '' : (modo==='imovel' ? (g('c_regime').selectedOptions[0]||{}).text : 'VER CERTIDÃO');
+  const hoje = new Date(), meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const local = 'PATO BRANCO, ' + hoje.getDate() + ' DE ' + meses[hoje.getMonth()].toUpperCase() + ' DE ' + hoje.getFullYear();
+  /* atual titular (cedente) */
+  let atNome = '', atDoc = '';
+  if(modo==='veiculo'){ atNome = g('v_at_nome').value; atDoc = g('v_at_doc').value; }
+  else { const v = document.querySelector('#vends .subcard'); if(v){ atNome = v.querySelector('.f_tipo').value==='pf' ? v.querySelector('.f_nome').value : v.querySelector('.f_nomepj').value; atDoc = neg(atNome).cpf || ''; } }
+  /* novo titular (cessionário) */
+  const nNome = pj ? g('pj_nome').value : g('c_nome').value;
+  const nN = neg(nNome);
+  const nD = dados(pj ? /^dados da empresa/ : /^dados (do novo titular|pessoais)/, nNome);
+  const L = [];
+  if(modo==='veiculo'){
+    L.push({t:'TERMO DE CIÊNCIA (GDI)', x:[
+      'CONSORCIADO (ATUAL TITULAR): ' + U(atNome),
+      'CPF/CNPJ: ' + U(atDoc),
+      'GRUPO: ' + U(g('p_grupo').value) + '   COTA: ' + U(g('p_cota').value),
+      'FABRICANTE: ' + U(g('v_fab').value) + '   MODELO: ' + U(g('v_mod').value),
+      'CHASSI: ' + U(g('v_chassi').value),
+      'ANO/MODELO: ' + U(g('v_ano').value) + '   PLACA: ' + U(g('v_placa').value),
+      'CESSIONÁRIO (NOVO TITULAR): ' + U(nNome),
+      'CPF/CNPJ: ' + U(nN.cpf),
+      'LOCAL E DATA: ' + local
+    ].join('\n')});
+  }
+  const cess = [
+    'CEDENTE (ATUAL TITULAR): ' + U(atNome) + ' — CPF/CNPJ: ' + U(atDoc),
+    '  DEMAIS DADOS: DO CADASTRO DA COTA (SE O CADASTRO FOR ANTIGO, CONFIRMAR COM ELE)',
+    '',
+    'CESSIONÁRIO (NOVO TITULAR): ' + U(nNome),
+    (pj ? 'CNPJ: ' : 'CPF: ') + U(nN.cpf) + (pj ? '' : '   NASCIMENTO: ' + U(nN.nasc)),
+  ];
+  if(pj){
+    cess.push('FATURAMENTO MÉDIO MENSAL: ' + U(nD.fat), 'TELEFONE: ' + U(nD.tel) + '   E-MAIL: ' + E(nD.email));
+    document.querySelectorAll('#pj_socios .subcard').forEach(sc=>{ const sn = sc.querySelector('.f_nome').value; cess.push('SÓCIO: ' + U(sn) + ' — CPF: ' + U(neg(sn).cpf)); });
+  } else {
+    cess.push('ESTADO CIVIL: ' + U(EC_LABEL_PERG[ec] || ec) + (regime ? '   REGIME: ' + U(regime) : ''));
+    if(temCj) cess.push('DATA DO CASAMENTO / UNIÃO: VER CERTIDÃO OU ESCRITURA');
+    cess.push('PROFISSÃO: ' + U(nD.prof) + '   RENDA MENSAL: ' + U(nD.renda),
+              'CIDADE DE NASCIMENTO: ' + U(nD.cidNasc),
+              'ENDEREÇO COM CEP: ' + U(nD.end),
+              'TELEFONE: ' + U(nD.tel) + '   E-MAIL: ' + E(nD.email));
+    if(temCj){
+      const cj = g('cj_nome').value, cN = neg(cj), cD = dados(/^dados (do novo titular|pessoais)/, cj);
+      cess.push('', 'CÔNJUGE: ' + U(cj), 'CPF: ' + U(cN.cpf) + '   NASCIMENTO: ' + U(cN.nasc),
+                'PROFISSÃO: ' + U(cD.prof) + '   RENDA MENSAL: ' + U(cD.renda),
+                'CIDADE DE NASCIMENTO: ' + U(cD.cidNasc),
+                'TELEFONE: ' + U(cD.tel) + '   E-MAIL: ' + E(cD.email));
+    }
+  }
+  document.querySelectorAll('#devs .subcard').forEach(dv=>{
+    const dn = dv.querySelector('.f_nome').value, dN = neg(dn), dD = dados(/^dados pessoais/, dn);
+    cess.push('', 'DEVEDOR SOLIDÁRIO: ' + U(dn), 'CPF: ' + U(dN.cpf) + '   NASCIMENTO: ' + U(dN.nasc),
+              'PROFISSÃO: ' + U(dD.prof) + '   TELEFONE: ' + U(dD.tel) + '   E-MAIL: ' + E(dD.email));
+  });
+  cess.push('', 'GRUPO: ' + U(g('p_grupo').value) + '   COTA: ' + U(g('p_cota').value));
+  L.unshift({t:'TERMO DE CESSÃO / TRANSFERÊNCIA (GDI)', x:cess.join('\n')});
+  return L;
+}
+function abrirGdi(){
+  let m = document.getElementById('gdiModal');
+  if(!m){ m = document.createElement('div'); m.id = 'gdiModal'; m.className = 'no-print'; document.body.appendChild(m); m.addEventListener('click', e=>{ if(e.target===m) m.remove(); }); }
+  const blocos = gdiTexto();
+  m.innerHTML = '<div class="gdi-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>🧾 Dados para o GDI</h3><button class="btn btn-light" onclick="document.getElementById(\'gdiModal\').remove()">Fechar</button></div>'
+    + '<p class="hint" style="margin:0 0 6px">Copie para o GDI → Arquivo → Lista arquivo → TRANSFERENCIA COTA CONTEMPLADA. Os termos são gerados lá (não preencher à mão nem editar depois). [PREENCHER] = dado ainda não informado no painel (Negativas, cards "Dados" da conferência ou campos do veículo).</p>'
+    + blocos.map((b,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><b style="font-size:13px">'+escHTMLPainel(b.t)+'</b><button class="btn btn-light" style="padding:5px 10px;font-size:12px" onclick="gdiCopiar('+i+')">Copiar</button></div><pre class="gdi-pre" id="gdi_pre_'+i+'"></pre>').join('')
+    + '</div>';
+  blocos.forEach((b,i)=>{ document.getElementById('gdi_pre_'+i).textContent = b.x; });
+}
+function gdiCopiar(i){
+  const el = document.getElementById('gdi_pre_'+i); if(!el) return;
+  const btn = el.previousElementSibling && el.previousElementSibling.querySelector('button');
+  const ok = () => { if(btn){ const t = btn.textContent; btn.textContent = 'Copiado ✓'; setTimeout(()=>{ btn.textContent = t; }, 1500); } };
+  const plano = () => { const r = document.createRange(); r.selectNodeContents(el); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); alert('Não foi possível copiar sozinho: o texto ficou selecionado, use Ctrl+C.'); };
+  if(navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(ok).catch(plano); else plano();
+}
 /* Termo, DPS e Dados complementares: o "Próximo" sempre leva os dados atuais (CPF e nascimento das Negativas), como os botões do checklist */
 function esteiraIr(t){
   if(t==='termo') return abrirTermoOpcao();
@@ -2687,7 +2849,7 @@ function esteiraRender(){
 function abrirTab(t, jaPreparado){
   ABA_ATUAL = t;
   document.getElementById('tipoBar').classList.toggle('hide', !['pre','neg','perg','chk'].includes(t));
-  ['proc','pre','neg','perg','chk','termo','dps','dcomp'].forEach(x=>{
+  ['ini','proc','pre','neg','perg','chk','termo','dps','dcomp'].forEach(x=>{
     document.getElementById('tab_'+x).classList.toggle('hide', x!==t);
     document.querySelector('nav.tabs button[data-t='+x+']').classList.toggle('on', x===t);
   });
@@ -3217,7 +3379,8 @@ function gerarPerguntas(){
     document.getElementById('perg_t1').textContent = (vTransfP||iTransfP) ? 'Bloco 1 — Perguntas ao novo titular' : 'Bloco 1 — Perguntas ao consorciado';
     document.getElementById('perg_t2').textContent = vTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o veículo' : iTransfP ? 'Bloco 2 — Perguntas ao atual titular e sobre o imóvel' : modo==='veiculo' ? 'Bloco 2 — Perguntas sobre o veículo e o vendedor' : 'Bloco 2 — Perguntas sobre os proprietários / imóvel'; }
   /* renda mínima do processo (parcela + seguro) × 3, já calculada no Financeiro do Checklist */
-  const rendaMin = (typeof MoedaBR!=='undefined' && document.getElementById('f_renda').value.trim()) ? MoedaBR.rs(document.getElementById('f_renda').value.trim()) : 'R$ [renda mínima]';
+  const rendaMin = (typeof MoedaBR!=='undefined' && document.getElementById('f_renda').value.trim()) ? MoedaBR.rs(document.getElementById('f_renda').value.trim()) : '';
+  const rendaTxt = rendaMin ? '*' + rendaMin + ' por mês* (3 vezes a parcela com o seguro)' : '*3 vezes o valor da parcela com o seguro*';
   /* item próprio de cada tipo de processo (sem número; o número é posto conforme o bloco) */
   let extra = '';
   if(modo==='imovel'){
@@ -3261,7 +3424,7 @@ O avalista ou o cônjuge dele têm restrição no SPC/Serasa?
 3️⃣ *Fonte de renda do avalista*
 CLT, funcionário público, empresário, autônomo ou aposentado?
 Se empresário: a empresa é *Simples Nacional, MEI ou outro regime*?
-_A renda líquida comprovada precisa ser de pelo menos *${rendaMin} por mês* (3 vezes a parcela com o seguro). Pode somar a do cônjuge dele._
+_A renda líquida comprovada precisa ser de pelo menos ${rendaTxt}. Pode somar a do cônjuge dele._
 
 4️⃣ *Renda do cônjuge do avalista* (caso se aplique)
 Qual a fonte de renda dele(a)?`;
@@ -3275,7 +3438,7 @@ Você ou seu cônjuge têm restrição no SPC/Serasa? _Se tiver, é preciso regu
 2️⃣ *Fonte de renda*
 CLT, funcionário público, empresário, autônomo ou aposentado?
 Se empresário: a empresa é *Simples Nacional, MEI ou outro regime*?
-_Para a aprovação, a renda líquida comprovada precisa ser de pelo menos *${rendaMin} por mês* (3 vezes a parcela com o seguro)._
+_Para a aprovação, a renda líquida comprovada precisa ser de pelo menos ${rendaTxt}._
 Com os seus comprovantes, você chega nesse valor?
 
 3️⃣ *Estado civil*
@@ -3326,7 +3489,6 @@ ${linhasEC.join('\n')}
   } else if((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'){
     b2 = `*Sobre o veículo e o seu cadastro* 🚗
 • O veículo tem multas, IPVA ou licenciamento em aberto? _Precisam estar quitados para a transferência no DETRAN._
-• Qual celular (com WhatsApp) vai receber o link da vistoria digital do veículo?
 • Algum dado do seu cadastro mudou desde a contratação (estado civil, endereço ou e-mail)? Se sim, nos informe só o que mudou.`;
   } else {
     b2 = pergBloco2Veic();
@@ -3671,6 +3833,14 @@ function criarProcessoNoAcompanhamento(modo, btnEl){
   if(btn){ btn.disabled = true; btn.textContent = '⏳ Criando processo…'; }
 
   const params = new URLSearchParams({novo:'1', nome, tipo, subtipo, grupo:grupoCota, credito});
+  if(subtipo==='Transferência com bem entregue'){   /* campo "Transferência de → para" da Gestão de Processos */
+    const g = id => document.getElementById(id);
+    const novoT = ((chipVals('c_tipo')[0]||'pf')==='pj' ? g('pj_nome').value : g('c_nome').value).trim();
+    let atualT = '';
+    if(tipo==='Veículo') atualT = g('v_at_nome').value.trim();
+    else { const v = document.querySelector('#vends .subcard'); if(v) atualT = (v.querySelector('.f_tipo').value==='pf' ? v.querySelector('.f_nome').value : v.querySelector('.f_nomepj').value).trim(); }
+    if(atualT || novoT) params.set('transferencia', (atualT || '[atual titular]') + ' → ' + (novoT || '[novo titular]'));
+  }
   _criarProcessoViaIframe(params, btn, textoOriginal);
 }
 
@@ -3893,7 +4063,7 @@ function confPessoas(card){
 }
 /* Cards "Dados ..." (pessoais, do vendedor, bancários, da empresa, do procurador): campos próprios para anotar o que o cliente informou.
    Os campos saem da própria descrição do card. Esses dados alimentam o Termo de Opção e a DPS. */
-const CONF_CAMPOS = { tel:'Telefone (WhatsApp)', email:'E-mail', prof:'Profissão', banco:'Banco', ag:'Agência', conta:'Conta', titular:'Titular (se conjunta)', socio:'Sócio administrador', socioCpf:'CPF do sócio' };
+const CONF_CAMPOS = { tel:'Telefone (WhatsApp)', email:'E-mail', prof:'Profissão', renda:'Renda mensal', cidNasc:'Cidade de nascimento', end:'Endereço com CEP', fat:'Faturamento médio mensal', banco:'Banco', ag:'Agência', conta:'Conta', titular:'Titular (se conjunta)', socio:'Sócio administrador', socioCpf:'CPF do sócio' };
 function confCamposDe(card){
   const t = ((card.querySelector('h4 span[contenteditable]')||{}).textContent || '').trim();
   if(!/^dados\b/i.test(t)) return [];
@@ -3904,11 +4074,17 @@ function confCamposDe(card){
   if(/e-?mail/.test(d)) out.push('email');
   if(/profiss/.test(d)) out.push('prof');
   if(/s[oó]cio administrador/.test(d)) out.push('socio','socioCpf');
+  if(/termo de transfer/i.test(t)){   /* só nos cards de dados do termo (transferência) */
+    if(/renda mensal/.test(d)) out.push('renda');
+    if(/cidade de nascimento/.test(d)) out.push('cidNasc');
+    if(/endere[cç]o/.test(d)) out.push('end');
+    if(/faturamento/.test(d)) out.push('fat');
+  }
   return out;
 }
 function confDadosHTML(campos, sufixo){
   if(!campos.length) return '';
-  return '<div class="conf-dados">' + campos.map(c=>'<div class="cd-f'+(['email','titular','socio'].includes(c)?' lg':'')+'"><label>'+CONF_CAMPOS[c]+(sufixo?' — '+confEsc(sufixo):'')+'</label><input data-c="'+c+'"'+(c==='tel'?' inputmode="tel"':'')+'></div>').join('') + '</div>';
+  return '<div class="conf-dados">' + campos.map(c=>'<div class="cd-f'+(['email','titular','socio','end'].includes(c)?' lg':'')+'"><label>'+CONF_CAMPOS[c]+(sufixo?' — '+confEsc(sufixo):'')+'</label><input data-c="'+c+'"'+(c==='tel'?' inputmode="tel"':'')+'></div>').join('') + '</div>';
 }
 function confFoneFmt(v){ const d = String(v||'').replace(/\D/g,''); if(d.length===11) return d.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'); if(d.length===10) return d.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3'); return v; }
 function confAutoAltura(ta){ ta.style.height = 'auto'; ta.style.height = Math.max(28, ta.scrollHeight + 2) + 'px'; }
@@ -4177,7 +4353,7 @@ function coletarForm(){
     i:{tipo:chipVals('i_tipo')[0]||'urbano', id:g('i_id').value, cond:g('i_cond').value, condnome:g('i_condnome').value, aptobox:g('i_aptobox').checked, garagem:g('i_garagem').checked,
        menos1:g('i_menos1').checked, aberta1:g('i_aberta1').checked, origem:g('i_origem').value, obs:g('i_obs').value,
        termoDesc:g('i_termo_desc').value, termoMat:g('i_termo_mat').value, termoLv:g('i_termo_lv').value, termoFls:g('i_termo_fls').value, termoRi:g('i_termo_ri').value},
-    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value},
+    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value, atNome:g('v_at_nome').value, atDoc:g('v_at_doc').value, fab:g('v_fab').value, mod:g('v_mod').value, chassi:g('v_chassi').value, ano:g('v_ano').value, placa:g('v_placa').value, bemref:g('f_bemref').value},
     fin:{parcela:g('f_parcela').value, seguro:g('f_seguro').value, renda:g('f_renda').value, fundo:g('f_fundo').value, valbem:g('f_valbem').value},
     neg: NEG,
     conf: CONF,
@@ -4200,6 +4376,7 @@ function aplicarForm(o){
     g('a_pre77').checked=!!a.pre77; setChips('a_tipo',[a.tipo||'pf']); sv('a_pj_regime',a.pjRegime); sv('a_pj_seguro',a.pjSeguro);
     g('a_pj_sociodps').value=a.pjSocioDps||''; g('a_pj_socios').value=a.pjSocios||''; g('a_bancarios').checked=!!a.bancarios; g('a_semrenda').checked=!!a.semRenda; } setChips('c_tipo',[o.c.tipo]); setChips('c_rendas',o.c.rendas);
   setChips('cj_rendas',o.cj.rendas); setChips('i_tipo',[o.i.tipo]); setChips('v_cond',[o.v.cond]); setChips('v_utz',[(o.v&&o.v.utz)||'aquisicao']);
+  { const vv = o.v || {}; [['v_at_nome','atNome'],['v_at_doc','atDoc'],['v_fab','fab'],['v_mod','mod'],['v_chassi','chassi'],['v_ano','ano'],['v_placa','placa'],['f_bemref','bemref']].forEach(([id,k])=>{ const el=document.getElementById(id); if(el) el.value = vv[k] || ''; }); }
   g('p_nome').value=o.p.nome; g('p_grupo').value=o.p.grupo||''; g('p_cota').value=o.p.cota||''; g('p_data').value=o.p.data; g('p_valor').value=MoedaBR.normalizar(o.p.valor);
   g('c_nome').value=o.c.nome; g('c_ec').value=o.c.ec; g('c_regime').value=o.c.regime; g('c_pre77').checked=o.c.pre77; g('c_emp_regime').value=o.c.empRegime;
   g('cj_nome').value=o.cj.nome; g('cj_renda_on').checked=o.cj.rendaOn; g('cj_emp_regime').value=o.cj.empRegime;
