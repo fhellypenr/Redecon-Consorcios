@@ -27,6 +27,17 @@
     + '#rc-userbox .topbar-user button:hover{border-color:#ef3b16;color:#fff}'
     + '@media(max-width:900px){.rc-topbar{padding:0 12px;gap:10px}.rc-logo{height:26px}.rc-sep,.rc-titulo{display:none}.rc-nav a{padding:7px 9px;font-size:12px}#rc-userbox .topbar-user span{display:none}}'
     + '@media(max-width:520px){.rc-nav a.rc-central{display:none}.rc-topbar{gap:6px;padding:0 10px}.rc-logo{height:18px}.rc-nav{gap:0}.rc-nav a{padding:6px 4px;font-size:11px}#rc-userbox .topbar-user button{padding:3px 7px;font-size:11px}}'
+    /* modo compacto (opt-in com data-compacto="1"): barra baixa, discreta e que some ao rolar para baixo */
+    + '.rc-topbar.rc-compacto{height:40px;padding:0 16px;gap:12px;transition:transform .22s ease}'
+    + '.rc-topbar.rc-compacto.rc-oculta{transform:translateY(-100%)}'
+    + '.rc-topbar.rc-compacto .rc-logo{height:22px}'
+    + '.rc-topbar.rc-compacto .rc-sep{height:16px}'
+    + '.rc-topbar.rc-compacto .rc-titulo{font-size:13px;font-weight:600;color:#c9cad1}'
+    + '.rc-topbar.rc-compacto .rc-nav a{font-size:12px;padding:5px 10px;border-radius:6px}'
+    + '.rc-topbar.rc-compacto #rc-userbox .topbar-user{font-size:12px;gap:8px}'
+    + '.rc-topbar.rc-compacto #rc-userbox .topbar-user button{padding:2px 8px;font-size:11.5px}'
+    + '@media(max-width:900px){.rc-topbar.rc-compacto{height:38px;padding:0 10px;gap:8px}.rc-topbar.rc-compacto .rc-logo{height:20px}.rc-topbar.rc-compacto .rc-nav a{padding:5px 8px;font-size:11.5px}}'
+    + '@media(max-width:520px){.rc-topbar.rc-compacto .rc-logo{height:16px}.rc-topbar.rc-compacto .rc-nav a{padding:5px 4px;font-size:11px}}'
     + '@media print{.rc-topbar{display:none!important}}';
 
   var links = [
@@ -41,7 +52,8 @@
     return '<a href="' + l[1] + '" title="' + l[3] + '"' + (cls ? ' class="' + cls + '"' : '') + (l[0] === pagina ? ' aria-current="page"' : '') + '>' + l[2] + '</a>';
   }).join('');
 
-  var html = '<header class="rc-topbar">'
+  var compacto = !!(s && s.dataset.compacto);
+  var html = '<header class="rc-topbar' + (compacto ? ' rc-compacto' : '') + '">'
     + '<a class="rc-brand" href="index.html" title="Voltar à Central">'
     +   '<img class="rc-logo" src="img/logo-redecon-branca.png" alt="Redecon Consórcios">'
     +   (titulo ? '<span class="rc-sep" aria-hidden="true"></span><span class="rc-titulo">' + titulo + '</span>' : '')
@@ -58,5 +70,22 @@
   function mostrarAtivo(){ try{ var nv = document.querySelector('.rc-nav'), on = nv && nv.querySelector('a.on'); if(on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, on.offsetLeft - nv.offsetLeft - 8); }catch(e){} }
   mostrarAtivo();
   window.addEventListener('resize', mostrarAtivo);
+  /* compacto: some ao rolar para baixo; volta ao rolar para cima, no topo da página, ao encostar o mouse na borda ou ao focar um item da barra */
+  if(compacto){ try{
+    var hdr = document.querySelector('.rc-topbar'), lastY = window.pageYOffset || 0, tick = false;
+    var mostrar = function(){ hdr.classList.remove('rc-oculta'); };
+    window.addEventListener('scroll', function(){
+      if(tick) return; tick = true;
+      requestAnimationFrame(function(){
+        var y = window.pageYOffset || 0, d = y - lastY;
+        if(y < 60){ mostrar(); lastY = y; }
+        else if(d > 8){ hdr.classList.add('rc-oculta'); lastY = y; }
+        else if(d < -8){ mostrar(); lastY = y; }
+        tick = false;
+      });
+    }, {passive:true});
+    document.addEventListener('mousemove', function(e){ if(e.clientY < 8) mostrar(); }, {passive:true});
+    hdr.addEventListener('focusin', mostrar);
+  }catch(e){} }
   try{ var ub = document.getElementById('rc-userbox'); if(ub && window.MutationObserver) new MutationObserver(mostrarAtivo).observe(ub, {childList:true, subtree:true}); }catch(e){}   /* o e-mail e o Sair entram depois do login e apertam o menu */
 })();

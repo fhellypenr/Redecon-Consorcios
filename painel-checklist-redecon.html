@@ -43,7 +43,7 @@
   @media(max-width:1100px){main{grid-template-columns:1fr}}
 
   /* ===================== FORM ===================== */
-  #form{background:#fff;border-right:1px solid var(--line);padding:22px;overflow-y:auto;max-height:calc(100vh - 108px)}
+  #form{background:#fff;border-right:1px solid var(--line);padding:22px;overflow-y:auto;max-height:calc(100vh - 82px)}
   @media(max-width:1100px){#form{max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
   .sec{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
   .sec>h2{background:var(--navy);color:#fff;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:11px 14px;display:flex;align-items:center;gap:8px}
@@ -96,12 +96,12 @@
   .addline:hover{background:#fdf1ee}
   .hide{display:none !important}
   /* ===================== ABAS ===================== */
-  nav.tabs{background:var(--navy2);display:flex;gap:2px;padding:0 28px}
-  nav.tabs button{background:transparent;border:0;color:#a9a9b4;padding:13px 22px;font-size:14px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
+  nav.tabs{background:var(--navy2);display:flex;gap:2px;padding:0 20px}
+  nav.tabs button{background:transparent;border:0;color:#a9a9b4;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
   nav.tabs button:hover{color:#fff}
   nav.tabs button.on{color:#fff;border-bottom-color:var(--coral)}
-  nav.tabs .tabs-acoes{display:flex;gap:8px;align-items:center;padding:7px 0 7px 14px}
-  nav.tabs .tabs-acoes .btn{padding:7px 12px;font-size:12.5px;border-bottom:0;white-space:nowrap}
+  nav.tabs .tabs-acoes{display:flex;gap:8px;align-items:center;padding:4px 0 4px 14px}
+  nav.tabs .tabs-acoes .btn{padding:5px 11px;font-size:12.5px;border-bottom:0;white-space:nowrap}
   nav.tabs .tabs-acoes .btn-ghost{background:transparent;color:#d4d4dc;border:1px solid #3a3a46}
   nav.tabs .tabs-acoes .btn-ghost:hover{border-color:var(--coral2);color:#fff}
   nav.tabs .tabs-acoes .btn-coral{background:var(--coral);color:#fff;border:1px solid var(--coral)}
@@ -365,7 +365,7 @@
 <script src="moeda-br.js"></script>
 </head>
 <body>
-<script src="topbar-redecon.js" data-pagina="checklist" data-titulo="Painel de Checklist"></script>
+<script src="topbar-redecon.js" data-pagina="checklist" data-titulo="Painel de Checklist" data-compacto="1"></script>
 
 <script type="module">
   import { requireAuth, userBadgeHTML } from './auth.js';
