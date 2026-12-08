@@ -709,6 +709,24 @@ const SUBTIPOS={
   'Imóvel':['Aquisição','Construção','Reforma','Ampliação','Reembolso','Quitação de financiamento','Quitação de financiamento + compra','Substituição de garantia','Transferência com bem entregue'],
   'Veículo':['Compra','Reembolso','Substituição de garantia','Transferência com bem entregue']
 };
+/* Fim do processo de imóvel (08/12/2026): textos a partir das mensagens reais enviadas pelo Fhellype (averbação e pagamento) e da etapa 14/15 do FATURAMENTO_REDECON.
+   A HS ainda confere depois da averbação: nunca dizer que o pagamento/transferência já foi feito. Previsão de crédito: 15h às 17h, como nos últimos envios. */
+const AVERB_ABERTURA='Boa tarde, [Nome]! Tudo bem?\n\nA averbação do contrato foi concluída no Registro de Imóveis! 🎉\n\nCom isso, a etapa do cartório está encerrada e você não precisa fazer mais nada por enquanto.\n\n';
+const AVERB_ANEXOS='Segue em anexo o contrato assinado, a matrícula atualizada e o comprovante das custas do Registro de Imóveis para o seu arquivo. 📄';
+const MSG_AVERB_COMPRA=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento ao vendedor. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
+const MSG_AVERB_REEMBOLSO=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento ao vendedor. Avisaremos assim que for feito.\n\nSobre o reembolso das custas pagas (ITBI e emolumentos): vamos encaminhar o pedido à HS e te avisamos assim que houver retorno.\n\n'+AVERB_ANEXOS;
+const MSG_AVERB_QUITACAO=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento da quitação do financiamento. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
+const MSG_AVERB_TRANSF=AVERB_ABERTURA+'Agora a HS fará a conferência e concluirá a transferência do consórcio. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
+const MSG_TRANSF_CONCLUIDA='Boa tarde, [Nome]! Tudo certo?\n\nA HS concluiu a transferência: a cota e o imóvel agora estão em nome de [Nome do novo titular]. ✅\n\nFoi um prazer acompanhar esse processo. Seguimos à disposição para o que precisar! 😊';
+const PGTO_FECHO='\n\nA Redecon segue à disposição para o que precisar! 🙌🏻';
+const MSG_PGTO_VENDEDOR='Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à aquisição do imóvel, está programado para [hoje / amanhã / dd/mm], com previsão de crédito na conta do vendedor entre 15h e 17h.\n\nPor favor, nos avise assim que o vendedor confirmar o recebimento ou caso note qualquer divergência. 📩'+PGTO_FECHO;
+const MSG_PGTO_SOBRA='Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à aquisição do imóvel, está programado para [hoje / amanhã / dd/mm], com previsão de crédito na conta do vendedor entre 15h e 17h.\n\nO depósito da sobra de crédito, de R$ [valor da sobra], também está programado para [hoje / amanhã / dd/mm], diretamente na sua conta.\n\nPor favor, nos avise assim que o vendedor confirmar o recebimento ou caso note qualquer divergência. 📩'+PGTO_FECHO;
+const MSG_PGTO_REEMBOLSO='Olá, [Nome]!\n\nSobre o reembolso das custas (ITBI e emolumentos): assim que a HS der o retorno, te avisamos por aqui.';
+const MSG_PGTO_CONSORCIADO='Bom dia, [Nome]! Tudo certo?\n\nSeu processo com a HS foi 100% concluído! 🎉\n\nO pagamento está programado para [hoje / amanhã / dd/mm], com previsão de crédito na sua conta entre 15h e 17h:\n\nR$ [valor 1]\nR$ [valor 2]\n\nTotal: R$ [valor total]\n\nAssim que o valor for creditado, nos confirme por aqui.'+PGTO_FECHO;
+/* textos padrão ANTIGOS (para trocar só quando o modelo salvo na nuvem ainda os tem, sem edição) */
+const PGTO_IMOVEL_ANTIGA='Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à aquisição do imóvel, está programado para amanhã, com previsão de crédito na conta do vendedor entre 12h e 15h.\n\nPor favor, nos avise assim que confirmar o recebimento ou caso note qualquer divergência. 📩';
+const AVERB_TRANSF_ANTIGA='Bom dia, [Nome]! Tudo bem?\n\nA averbação do contrato foi concluída no Registro de Imóveis! 🎉\n\nA transferência está finalizada: a cota e o imóvel agora estão em nome do novo titular. Segue em anexo o contrato assinado e a matrícula atualizada para o seu arquivo.';
+function _etapaDeModelo(b){const et={nome:b.nome,tipo:b.tipo,dataVal:'',dataInicio:'',dataFim:'',responsavel:'Redecon',comentarios:[],custom:false,msg:b.msgVariantes?'VARIANTES':(b.msg||'')};if(b.msgVariantes)et.msgVariantes=JSON.parse(JSON.stringify(b.msgVariantes));return et;}
 const ETAPAS_IMOVEL=[
   {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
   {nome:'Envio p/ análise',tipo:'unico',msg:'Olá, [Nome]!\n\nOs documentos do seu processo foram encaminhados para análise da administradora. ✅\n\nEstamos acompanhando cada etapa de perto. Assim que tivermos novidades, te avisamos!'},
@@ -726,7 +744,16 @@ const ETAPAS_IMOVEL=[
   {nome:'Pgto guia ITBI',tipo:'unico',msg:''},
   {nome:'Registro de Imóveis',tipo:'intervalo',msg:'Bom dia, [Nome]!\n\nO processo foi encaminhado ao Registro de Imóveis. ✅\n\nNúmero do protocolo: [xxxxxx]\n\nAssim que tivermos retorno, te avisamos!'},
   {nome:'Emolumentos',tipo:'unico',msg:'Bom dia, [Nome]! Tudo bem?\n\nO Registro de Imóveis liberou a taxa de Emolumentos para concluir a averbação na matrícula.\n\nO pagamento pode ser feito via PIX (QR Code), o que garante processamento automático e mais agilidade.\n\nAssim que realizar o pagamento, pedimos que nos envie o comprovante para anexarmos ao processo.'},
-  {nome:'Programação de pagamento',tipo:'unico',msg:'Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à aquisição do imóvel, está programado para amanhã, com previsão de crédito na conta do vendedor entre 12h e 15h.\n\nPor favor, nos avise assim que confirmar o recebimento ou caso note qualquer divergência. 📩'}
+  {nome:'Averbação concluída',tipo:'unico',msgVariantes:[
+    {label:'Compra e venda',texto:MSG_AVERB_COMPRA},
+    {label:'Com reembolso de custas',texto:MSG_AVERB_REEMBOLSO}
+  ]},
+  {nome:'Programação de pagamento',tipo:'unico',msgVariantes:[
+    {label:'Ao vendedor',texto:MSG_PGTO_VENDEDOR},
+    {label:'Com sobra de crédito',texto:MSG_PGTO_SOBRA},
+    {label:'Aviso do reembolso (2ª msg)',texto:MSG_PGTO_REEMBOLSO},
+    {label:'Ao consorciado (pagamento final)',texto:MSG_PGTO_CONSORCIADO}
+  ]}
 ];
 const ETAPAS_VEICULO=[
   {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
@@ -759,7 +786,7 @@ const ETAPAS_REEMBOLSO_VEICULO = ETAPAS_VEICULO.map(e=>{
 let processos=[],pSel=null,modalComEtapaIdx=null,modalComIdx=null,editandoComentario=false,_anoFiltro='todos',_listaFiltroAtual='todos',_etapasAbertas=new Set();
 
 const ETAPAS_QUITACAO_COMPRA=[
-  ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Pgto crédito'),
+  ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Pgto crédito').map(e=>e.nome==='Averbação concluída'?{nome:e.nome,tipo:e.tipo,msg:MSG_AVERB_QUITACAO}:e),
   {nome:'Pgto quitação do financiamento',tipo:'unico',msg:'Boa tarde, [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à quitação do financiamento, está programado para amanhã, com previsão de crédito entre 12h e 15h.\n\nPor favor, nos avise assim que confirmar o recebimento ou caso note qualquer divergência. 📩'},
   {nome:'Termo de Quitação',tipo:'intervalo',msg:''},
   {nome:'Atualização de documentos para 2º contrato',tipo:'intervalo',msg:''},
@@ -786,11 +813,12 @@ const ETAPAS_TRANSF_BEM_IMOVEL=[
   ]},
   {nome:'Análise de cadastro (Transferências)',tipo:'intervalo',msg:'Olá, [Nome]!\n\nO termo foi assinado e o cadastro do novo titular está em análise pela administradora.\n\nAssim que tivermos retorno, te avisamos!'},
   {nome:'Transferência aprovada / abertura no Portal',tipo:'unico',msg:'Boa notícia, [Nome]! 🙌🏻\n\nA administradora aprovou a transferência. Agora o processo segue para a etapa do imóvel: vistoria, contrato e registro.\n\nQualquer novidade, te avisamos!'},
-  ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Checklist de documentos' && e.nome!=='Programação de pagamento').map(e=>
+  ...ETAPAS_IMOVEL.filter(e=>e.nome!=='Checklist de documentos' && e.nome!=='Programação de pagamento' && e.nome!=='Averbação concluída').map(e=>
     e.nome==='Leitura da matrícula / Análise de crédito / Emissão das certidões'
       ? Object.assign({}, e, {msg:'Olá, [Nome]! Tudo bem?\n\nO processo avançou mais uma etapa. Agora está em análise simultânea de crédito, emissão das certidões, análise da matrícula e seguro de vida.\n\nApós a conclusão da análise da matrícula, será enviado o boleto da taxa de vistoria e a engenharia agendará a avaliação no imóvel.\n\nO processo está seguindo bem. Qualquer novidade, te avisamos!'})
       : e),
-  {nome:'Averbação concluída',tipo:'unico',msg:'Bom dia, [Nome]! Tudo bem?\n\nA averbação do contrato foi concluída no Registro de Imóveis! 🎉\n\nA transferência está finalizada: a cota e o imóvel agora estão em nome do novo titular. Segue em anexo o contrato assinado e a matrícula atualizada para o seu arquivo.'}
+  {nome:'Averbação concluída',tipo:'unico',msg:MSG_AVERB_TRANSF},
+  {nome:'Transferência concluída',tipo:'unico',msg:MSG_TRANSF_CONCLUIDA}
 ];
 
 const ETAPAS_SUBST_GARANTIA_VEICULO=[
@@ -1274,9 +1302,30 @@ const TAXA_TRANSF_ANTIGAS = [
     'Olá, [Nome]!\n\nSegue o boleto da taxa de transferência, no valor de R$ [valor] (1% do bem de referência atual da cota). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.',
     'Olá, [Nome]!\n\nA administradora lançou a taxa de transferência, no valor de R$ [valor] (1% do valor da carta de crédito). 📄\n\nAssim que realizar o pagamento, nos envie o comprovante para darmos continuidade.'
   ];
+/* Imóvel (08/12/2026): modelo salvo na nuvem recebe as etapas novas do fim do processo e as mensagens novas, sem tocar no que o Fhellype editou.
+   Troca de texto só quando a mensagem ainda é a padrão antiga. */
+function _atualizarOverrideImovel(ov, tipo, subtipo){
+  if(tipo!=='Imóvel' || !Array.isArray(ov)) return ov;
+  const base = _templateBase(tipo, subtipo) || [];
+  const c = ov.slice();
+  const acha = n => c.findIndex(e=>e && e.nome===n);
+  const doBase = n => base.find(e=>e.nome===n);
+  const clone = b => { const x={nome:b.nome,tipo:b.tipo}; if(b.msgVariantes) x.msgVariantes=JSON.parse(JSON.stringify(b.msgVariantes)); else x.msg=b.msg||''; return x; };
+  if(subtipo==='Transferência com bem entregue'){
+    const i = acha('Averbação concluída');
+    if(i>=0 && c[i].msg===AVERB_TRANSF_ANTIGA && doBase('Averbação concluída')) c[i] = clone(doBase('Averbação concluída'));
+    if(i>=0 && acha('Transferência concluída')<0 && doBase('Transferência concluída')) c.splice(i+1,0,clone(doBase('Transferência concluída')));
+  } else {
+    const e = acha('Emolumentos');
+    if(acha('Averbação concluída')<0 && e>=0 && doBase('Averbação concluída')) c.splice(e+1,0,clone(doBase('Averbação concluída')));
+    const j = acha('Programação de pagamento');
+    if(j>=0 && !c[j].msgVariantes && c[j].msg===PGTO_IMOVEL_ANTIGA && doBase('Programação de pagamento')) c[j] = clone(doBase('Programação de pagamento'));
+  }
+  return c;
+}
 function obterTemplate(tipo, subtipo){
   const chave = _templateChave(tipo, subtipo);
-  const ov = TEMPLATES_OVERRIDE[chave];
+  const ov = _atualizarOverrideImovel(TEMPLATES_OVERRIDE[chave], tipo, subtipo);
   if(!ov) return _templateBase(tipo, subtipo);
   /* modelo salvo antes das abas de isenção: troca só a etapa da taxa, se ainda estiver com o texto padrão antigo */
   if(subtipo!=='Transferência com bem entregue') return ov;
@@ -1432,6 +1481,34 @@ async function carregar(){
         precisaSalvar = true;
       }
     });
+  });
+  /* 08/12/2026: imóvel em andamento ganha "Averbação concluída" (depois de Emolumentos) e, na transferência com bem entregue, "Transferência concluída" (depois da averbação).
+     Só processo aberto e sem pagamento lançado; uma vez só por processo (marca migAverb), para não recolocar a etapa se for retirada de propósito. */
+  /* mensagens padrão antigas do fim do processo (imóvel aberto): troca só se ainda estiver igual ao padrão antigo (não editada) e sem data lançada */
+  processos.forEach(p=>{
+    if(p.tipo!=='Imóvel' || p.concluido || p.cancelado || !Array.isArray(p.etapas)) return;
+    const base = _templateBase(p.tipo, p.subtipo) || [];
+    p.etapas.forEach(et=>{
+      if(et.dataVal) return;
+      const b = base.find(x=>x.nome===et.nome);
+      if(!b) return;
+      if(et.nome==='Programação de pagamento' && b.msgVariantes && et.msg===PGTO_IMOVEL_ANTIGA){ et.msg='VARIANTES'; et.msgVariantes=JSON.parse(JSON.stringify(b.msgVariantes)); precisaSalvar=true; }
+      if(et.nome==='Averbação concluída' && p.subtipo==='Transferência com bem entregue' && et.msg===AVERB_TRANSF_ANTIGA){ et.msg=b.msg; precisaSalvar=true; }
+    });
+  });
+  processos.forEach(p=>{
+    if(p.tipo!=='Imóvel' || p.concluido || p.cancelado || p.migAverb || !Array.isArray(p.etapas)) return;
+    const base = _templateBase(p.tipo, p.subtipo) || [];
+    const tem = n => p.etapas.some(e=>e.nome===n);
+    const ins = (depoisDe, nome) => { const i=p.etapas.findIndex(e=>e.nome===depoisDe), b=base.find(e=>e.nome===nome); if(i<0||!b) return; p.etapas.splice(i+1,0,_etapaDeModelo(b)); };
+    if(p.subtipo==='Transferência com bem entregue'){
+      if(tem('Averbação concluída') && !tem('Transferência concluída')) ins('Averbação concluída','Transferência concluída');
+    } else if(!tem('Averbação concluída')){
+      const pg = achaEtapa(p,'pgto');
+      if(!(pg && pg.dataVal) && tem('Emolumentos')) ins('Emolumentos','Averbação concluída');
+    }
+    p.migAverb = '2026-12-08';
+    precisaSalvar = true;
   });
   processos.forEach((p,pi)=>{
     p.etapas.forEach((et,ei)=>{
@@ -1800,8 +1877,8 @@ function kbFaseDoNome(tipo,nome){
   const n=kbNorm(nome);
   if(/checklist/.test(n)||/^(envio p\/ analise|processo em analise)$/.test(n)) return 'docs';
   if(tipo==='Imóvel'){
-    if(/pagamento|^pgto credito/.test(n)) return 'pgto';
-    if(/itbi|registro|emolumento|cartorio/.test(n)) return 'itbiri';
+    if(/pagamento|^pgto credito|^transferencia concluida/.test(n)) return 'pgto';
+    if(/itbi|registro|emolumento|cartorio|averba/.test(n)) return 'itbiri';
     if(/analise|triagem|matricula|vistoria|comite|parecer|taxa/.test(n)) return 'analise';
     if(/aprova|certificado|confer|atualiza|contrato|minuta|assinatura|quita/.test(n)) return 'contrato';
     return null;
