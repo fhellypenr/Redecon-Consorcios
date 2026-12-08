@@ -232,6 +232,13 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 .btn-danger{background:var(--red-light);color:var(--red);border-color:var(--red-border)}
 .btn-success{background:var(--green-light);color:var(--green);border-color:var(--green-border)}
 .btn-sm{padding:6px 12px;font-size:12px}
+.pend-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.125rem;margin-top:10px}
+.pend-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em}
+.pend-ajuda{font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.45}
+.pend-item{border-top:1px solid var(--border);padding:8px 0;font-size:13px;color:var(--text);display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pend-item small{display:block;color:var(--text2);font-size:11px;margin-top:2px}
+.pend-form{border-top:1px solid var(--border);padding-top:10px;margin-top:6px}
+.pend-erro{color:var(--red);font-size:12px;margin-top:6px}
 .credito-wrap{background:var(--amber-light);border:1px solid var(--amber-border);border-radius:var(--radius);padding:1rem 1.125rem;margin-top:10px}
 .liberacao-item{background:#fff;border:1px solid var(--amber-border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px}
 .liberacao-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -834,6 +841,22 @@ const ALIAS_ETAPAS={
   contrato:['Contrato p/ assinatura','Envio de contrato','Coleta de assinaturas'],
   ri:['Registro em cartório (RI)','Registro de Imóveis']
 };
+/* ===== Pendências com as partes (pausa do prazo) — 08/12/2026 =====
+   p.pendencias = [{id,marco:'hs'|'ri'|'ri2',inicio,fim,quem,motivo}]. Os dias que caem dentro da janela do marco
+   saem do prazo "Com a HS" / "No RI" (prazo efetivo). O prazo bruto continua visível. fim vazio = segue até o fim da janela. */
+const PEND_MARCOS={ri:'No RI',hs:'Com a HS (análise → contrato)',ri2:'No RI — 2º contrato'};
+const PEND_QUEM=['Consorciado','Vendedor','Terceiros (banco, prefeitura, outros)'];
+function pendValida(s){return /^\d{2}\/\d{2}\/\d{4}$/.test(String(s||''))&&!!parseDMY(s)}
+function pendLista(p,marco){return ((p&&p.pendencias)||[]).filter(x=>x&&x.marco===marco&&pendValida(x.inicio))}
+function pendDias(p,marco,ini,fim){
+  const a=parseDMY(ini),b=parseDMY(fim);if(!a||!b||b<a)return 0;
+  const iv=pendLista(p,marco).map(x=>{let s0=parseDMY(x.inicio),e0=pendValida(x.fim)?parseDMY(x.fim):b;s0=s0<a?a:s0;e0=e0>b?b:e0;return e0>s0?[s0,e0]:null}).filter(Boolean).sort((u,v)=>u[0]-v[0]);
+  let tot=0,cur=null;
+  iv.forEach(x=>{if(!cur){cur=[x[0],x[1]];return}if(x[0]<=cur[1]){if(x[1]>cur[1])cur[1]=x[1]}else{tot+=Math.round((cur[1]-cur[0])/864e5);cur=[x[0],x[1]]}});
+  if(cur)tot+=Math.round((cur[1]-cur[0])/864e5);
+  return tot;
+}
+function pendEfetivo(bruto,pend){return bruto===null?null:Math.max(bruto-pend,0)}
 function achaEtapa(p,chave){for(const nome of ALIAS_ETAPAS[chave]){const e=p.etapas.find(x=>x.nome===nome);if(e)return e}return undefined}
 function temAlerta(et){const ref=et.tipo==='unico'?et.dataVal:et.dataInicio;if(!ref)return false;const fim=et.tipo==='unico'?et.dataVal:et.dataFim;if(fim)return false;const d=diasCorridos(ref,today());return d!==null&&d>7}
 function getHoraAgora(){
@@ -1894,7 +1917,7 @@ function kbPrazoTotal(p){
 }
 // "Com a HS": imóvel = envio à análise → contrato; veículo = soma dos 4 trechos (só nos processos novos)
 function kbPrazoHS(p){
-  if(p.tipo==='Imóvel'){const m=estMarcosImovel(p);return diasCorridos(m.env,m.contIni)}
+  if(p.tipo==='Imóvel'){return estHSef(p)}
   return estHSVeiculo(p);
 }
 function kbCorTipo(p){return p.tipo==='Imóvel'?EST_COR.imovel:EST_COR.veiculo}
@@ -2226,13 +2249,15 @@ function renderDetalhe(){
 
   const transferenciaWrap=p.subtipo==='Transferência com bem entregue'?`<div style="background:var(--blue-light);border:1px solid var(--blue-border);border-radius:var(--radius);padding:.875rem 1.125rem;margin-bottom:1.25rem"><label style="font-size:11px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px">↔ Transferência de → para</label><input type="text" value="${p.transferencia||''}" placeholder="ex: Nome atual → Nome do novo titular" style="width:100%;font-size:13px;padding:7px 10px;border-radius:var(--border-radius-sm,6px);border:1px solid var(--blue-border);background:#fff;color:var(--text);font-family:inherit" ${p.concluido?'disabled':''} onchange="pSel.transferencia=this.value;salvar()"></div>`:'';
 
+  const pendWrap=p.tipo==='Imóvel'?renderPendencias(p):'';
+
   // Atualizar back-row com botões de ação
   const br=document.getElementById('detalhe-backrow');
   br.innerHTML=`<button class="btn btn-secondary" onclick="voltarRelatorio()"><i class="ti ti-arrow-left"></i> Voltar ao resumo</button>
     <button class="btn btn-secondary btn-sm" onclick="verRelatorio()"><i class="ti ti-file-text"></i> Ver relatório</button>
     ${!p.concluido?`<button class="btn btn-secondary btn-sm" onclick="abrirModalEtapa()"><i class="ti ti-plus"></i> Etapa personalizada</button>`:''}`;
 
-  document.getElementById('detalhe-conteudo').innerHTML=`<div class="detail-card"><div class="detail-top"><div><div class="detail-title">${nomeExibicao(p)}</div><div class="detail-sub">${p.tipo} · ${p.subtipo}${p.grupo?' · '+p.grupo:''} · Aberto em ${p.dataCriacao}</div></div><span class="badge ${p.cancelado?'badge-cancelado':p.concluido?'badge-concluido':p.tipo==='Imóvel'?'badge-imovel':'badge-veiculo'}">${p.cancelado?'🚫 Cancelado':p.concluido?'✅ Concluído':p.tipo==='Imóvel'?'🏠 Imóvel':'🚗 Veículo'}</span></div><div class="detail-body">${p.cancelado?`<div style="background:var(--red-light);border:1px solid var(--red-border);border-radius:var(--radius);padding:12px 14px;margin-bottom:1.25rem"><div style="font-size:11px;font-weight:600;color:var(--red);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">🚫 Processo cancelado em ${p.dataCancelamento||'—'}${diasAteCancelamento(p)!==null?' · '+diasAteCancelamento(p)+' dias corridos desde o envio p/ análise':' · não chegou a ser enviado p/ análise'}</div><div style="font-size:13px;color:var(--text)">${p.motivoCancelamento||''}</div></div>`:''}${transferenciaWrap}<div class="section-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span>Etapas do processo</span><button class="add-comment-btn" style="text-transform:none;font-size:11px" onclick="toggleTodasEtapas()"><i class="ti ${_etapasAbertas.size>0?'ti-chevrons-up':'ti-chevrons-down'}" style="font-size:12px"></i> ${_etapasAbertas.size>0?'Recolher':'Expandir'} concluídas</button></div><div class="etapas-timeline">${etapasHtml}</div>${creditoWrap}<div class="bottom-acoes">${p.cancelado?`<button class="btn btn-secondary btn-sm" onclick="reativarProcesso()"><i class="ti ti-refresh"></i> Reativar processo</button>`:(p.concluido?`<button class="btn btn-secondary btn-sm" onclick="reabrirProcesso()"><i class="ti ti-lock-open"></i> Reabrir para edição</button>`:`<button class="btn btn-success btn-sm" onclick="confirmarConclusao()"><i class="ti ti-flag-check"></i> Concluir processo</button><button class="btn btn-danger btn-sm" onclick="abrirModalCancelar()"><i class="ti ti-ban"></i> Cancelar processo</button>`)}<button class="btn btn-danger btn-sm" onclick="excluirProcesso()"><i class="ti ti-trash"></i> Excluir</button></div></div></div>`;
+  document.getElementById('detalhe-conteudo').innerHTML=`<div class="detail-card"><div class="detail-top"><div><div class="detail-title">${nomeExibicao(p)}</div><div class="detail-sub">${p.tipo} · ${p.subtipo}${p.grupo?' · '+p.grupo:''} · Aberto em ${p.dataCriacao}</div></div><span class="badge ${p.cancelado?'badge-cancelado':p.concluido?'badge-concluido':p.tipo==='Imóvel'?'badge-imovel':'badge-veiculo'}">${p.cancelado?'🚫 Cancelado':p.concluido?'✅ Concluído':p.tipo==='Imóvel'?'🏠 Imóvel':'🚗 Veículo'}</span></div><div class="detail-body">${p.cancelado?`<div style="background:var(--red-light);border:1px solid var(--red-border);border-radius:var(--radius);padding:12px 14px;margin-bottom:1.25rem"><div style="font-size:11px;font-weight:600;color:var(--red);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">🚫 Processo cancelado em ${p.dataCancelamento||'—'}${diasAteCancelamento(p)!==null?' · '+diasAteCancelamento(p)+' dias corridos desde o envio p/ análise':' · não chegou a ser enviado p/ análise'}</div><div style="font-size:13px;color:var(--text)">${p.motivoCancelamento||''}</div></div>`:''}${transferenciaWrap}<div class="section-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span>Etapas do processo</span><button class="add-comment-btn" style="text-transform:none;font-size:11px" onclick="toggleTodasEtapas()"><i class="ti ${_etapasAbertas.size>0?'ti-chevrons-up':'ti-chevrons-down'}" style="font-size:12px"></i> ${_etapasAbertas.size>0?'Recolher':'Expandir'} concluídas</button></div><div class="etapas-timeline">${etapasHtml}</div>${pendWrap}${creditoWrap}<div class="bottom-acoes">${p.cancelado?`<button class="btn btn-secondary btn-sm" onclick="reativarProcesso()"><i class="ti ti-refresh"></i> Reativar processo</button>`:(p.concluido?`<button class="btn btn-secondary btn-sm" onclick="reabrirProcesso()"><i class="ti ti-lock-open"></i> Reabrir para edição</button>`:`<button class="btn btn-success btn-sm" onclick="confirmarConclusao()"><i class="ti ti-flag-check"></i> Concluir processo</button><button class="btn btn-danger btn-sm" onclick="abrirModalCancelar()"><i class="ti ti-ban"></i> Cancelar processo</button>`)}<button class="btn btn-danger btn-sm" onclick="excluirProcesso()"><i class="ti ti-trash"></i> Excluir</button></div></div></div>`;
 }
 
 function voltarLista(){
@@ -2338,6 +2363,9 @@ function estMarcosVeiculo(p){
   };
 }
 // "Prazo com a HS" do veículo: 4 trechos que não dependem do cliente. Só calcula se os 4 existirem.
+// Imóvel: prazos já sem os dias de pendência das partes (pendências registradas no processo)
+function estHSef(p){const m=estMarcosImovel(p);const b=diasCorridos(m.env,m.contIni);return b===null?null:pendEfetivo(b,pendDias(p,'hs',m.env,m.contIni))}
+function estRIef(p){const m=estMarcosImovel(p);const b=diasCorridos(m.riIni,m.riFim);return b===null?null:pendEfetivo(b,pendDias(p,'ri',m.riIni,m.riFim))}
 function estHSVeiculo(p){
   const m=estMarcosVeiculo(p);
   const t=[diasCorridos(m.an,m.vistEnv),diasCorridos(m.vistOk,m.apr),diasCorridos(m.apr,m.assIniHS),diasCorridos(m.grEnv,m.pg)];
@@ -2550,8 +2578,8 @@ function renderEstatisticas(){
   const mI=todosIm.map(estMarcosImovel),mV=todosVe.map(estMarcosVeiculo);
   const medTotalIm=mediaValores(mI.map(m=>diasCorridos(m.env,m.pg)));
   const medTotalVe=mediaValores(mV.map(m=>diasCorridos(m.an,m.pg)));
-  const medHSIm=mediaValores(mI.map(m=>diasCorridos(m.env,m.contIni)));
-  const medRIIm=mediaValores(mI.map(m=>diasCorridos(m.riIni,m.riFim)));
+  const medHSIm=mediaValores(todosIm.map(estHSef));
+  const medRIIm=mediaValores(todosIm.map(estRIef));
   const hsVe=todosVe.map(estHSVeiculo).filter(v=>v!==null);
   const medHSVe=mediaValores(hsVe);
   const trIm=estAgregaTrechos(todosIm,EST_TRECHOS_IMOVEL,estMarcosImovel);
@@ -2633,7 +2661,7 @@ function renderEstatisticas(){
     +estTile('Crédito liberado','<span title="'+estFmtR(totalGeral)+'">'+estFmtMi(totalGeral)+'</span>',plural(nCred,'processo','processos')+' · média '+ticket(totalGeral,nCred),{estilo:'font-size:26px;line-height:1.2;color:var(--green);white-space:nowrap'})
     +'<div class="stat-card"><div class="stat-label">Prazo médio total</div>'+duo+'<div class="est-tile-sub">envio à análise → pagamento</div></div>';
 
-  const medsIm=estMedidor('Com a HS',medHSIm,EST_META.imovelHS,'envio à análise → contrato')+estMedidor('No cartório (RI)',medRIIm,EST_META.imovelRI,'entrada → saída');
+  const medsIm=estMedidor('Com a HS',medHSIm,EST_META.imovelHS,'envio à análise → contrato · sem as pendências das partes')+estMedidor('No cartório (RI)',medRIIm,EST_META.imovelRI,'entrada → saída · sem as pendências das partes');
   const medsVe='<div class="est-med"><div class="est-med-top"><span>Com a HS (4 trechos)</span><span class="est-med-val">'+(medHSVe!==null?medHSVe+'<small> dias</small>':'—')+'</span></div><div class="est-med-sub">'+(hsVe.length?'soma dos 4 trechos em '+plural(hsVe.length,'processo completo','processos completos')+' · sem meta definida':'Aparece nos próximos processos, quando as datas novas forem preenchidas')+'</div></div>';
   const notaTempo='Média de cada trecho entre os processos que têm as duas datas. A soma dos trechos pode diferir do total médio quando faltam datas em alguns processos.';
 
@@ -2725,6 +2753,49 @@ function renderCampos(et,idx){
       <div class="campo-group"><label>${labelFim}</label><input type="text" value="${et.dataFim||''}" placeholder="DD/MM/AAAA" ${dis} onchange="atualizarDataFim(${idx}, this.value)"></div>
     </div>${diasHtml}${btnRemFim}`;
   }
+}
+let _pendForm=false;
+function renderPendencias(p){
+  const lista=(p.pendencias||[]).map(x=>{
+    const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:today()):null;
+    return'<div class="pend-item"><div><b>'+(PEND_MARCOS[x.marco]||'—')+'</b> · '+kbEsc(x.quem||'')+'<small>'+kbEsc(x.inicio||'')+' → '+(x.fim?kbEsc(x.fim):'em aberto')+(d!==null?' · '+d+' dias':'')+' · '+kbEsc(x.motivo||'')+'</small></div>'
+      +'<button class="link-btn link-btn-red" title="Remover pendência" onclick="pendRemover(\''+kbEsc(x.id)+'\')"><i class="ti ti-x" style="font-size:12px"></i></button></div>';
+  }).join('');
+  const opt=(arr)=>arr.map(o=>'<option>'+kbEsc(o)+'</option>').join('');
+  const form=_pendForm?'<div class="pend-form"><div class="campos-grid campos-2" style="margin-bottom:8px">'
+    +'<div class="campo-group"><label>Onde o prazo parou</label><select id="pend-marco">'+Object.keys(PEND_MARCOS).map(k=>'<option value="'+k+'">'+PEND_MARCOS[k]+'</option>').join('')+'</select></div>'
+    +'<div class="campo-group"><label>Com quem estava</label><select id="pend-quem">'+opt(PEND_QUEM)+'</select></div>'
+    +'<div class="campo-group"><label>Início</label><input type="text" id="pend-ini" placeholder="DD/MM/AAAA"></div>'
+    +'<div class="campo-group"><label>Fim (vazio = ainda em aberto)</label><input type="text" id="pend-fim" placeholder="DD/MM/AAAA"></div></div>'
+    +'<div class="campo-group"><label>Motivo (sem nome de cliente)</label><input type="text" id="pend-mot" placeholder="Ex.: RI exigiu documento; consorciados providenciaram"></div>'
+    +'<div id="pend-erro" class="pend-erro"></div>'
+    +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-success btn-sm" onclick="pendSalvar()"><i class="ti ti-check"></i> Salvar pendência</button><button class="btn btn-secondary btn-sm" onclick="pendForm(false)">Cancelar</button></div></div>':'';
+  return '<div class="pend-wrap"><div class="pend-head"><span><i class="ti ti-player-pause" style="font-size:13px;vertical-align:-2px"></i> Pendências com as partes</span>'
+    +(_pendForm?'':'<button class="add-comment-btn" style="text-transform:none" onclick="pendForm(true)"><i class="ti ti-plus" style="font-size:11px"></i> registrar pendência</button>')+'</div>'
+    +'<div class="pend-ajuda">Períodos em que o processo ficou parado por causa do consorciado, do vendedor ou de terceiros. Esses dias saem do prazo “Com a HS” ou “No RI” no relatório e nas estatísticas; o prazo bruto continua visível.</div>'
+    +lista+form+'</div>';
+}
+function pendForm(abrir){_pendForm=!!abrir;renderDetalhe();}
+function pendSincronizar(){
+  pSel.ultimaAtualizacao=today();salvar();
+  const idxProc=processos.findIndex(x=>x.id===pSel.id);if(idxProc>=0)processos[idxProc]=pSel;
+  renderLista();renderDetalhe();
+}
+function pendSalvar(){
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  const marco=v('pend-marco'),quem=v('pend-quem'),ini=v('pend-ini').trim(),fim=v('pend-fim').trim(),mot=v('pend-mot').trim();
+  const erro=m=>{const e=document.getElementById('pend-erro');if(e)e.textContent=m};
+  if(!pendValida(ini))return erro('Início inválido. Use DD/MM/AAAA.');
+  if(fim&&!pendValida(fim))return erro('Fim inválido. Use DD/MM/AAAA ou deixe vazio.');
+  if(fim&&diasCorridos(ini,fim)===null)return erro('O fim não pode ser antes do início.');
+  if(!mot)return erro('Escreva o motivo: é ele que justifica o desconto.');
+  if(!Array.isArray(pSel.pendencias))pSel.pendencias=[];
+  pSel.pendencias.push({id:'pd'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),marco:marco,inicio:ini,fim:fim,quem:quem,motivo:mot});
+  _pendForm=false;pendSincronizar();
+}
+function pendRemover(id){
+  if(!confirm('Remover esta pendência? O prazo volta a contar esses dias.'))return;
+  pSel.pendencias=(pSel.pendencias||[]).filter(x=>x.id!==id);pendSincronizar();
 }
 function ativarFim(idx){pSel.etapas[idx].temFim=true;pSel.etapas[idx].dataInicio=pSel.etapas[idx].dataVal||'';salvar();renderDetalhe();}
 function desativarFim(idx){pSel.etapas[idx].temFim=false;pSel.etapas[idx].dataVal=pSel.etapas[idx].dataInicio||'';pSel.etapas[idx].dataFim='';salvar();renderDetalhe();}
@@ -2962,6 +3033,7 @@ function renderRelatorio(){
   // Cancelado: a contagem para na data do cancelamento (não segue até hoje)
   const refFinal=cancelado?(p.dataCancelamento||dPgto||''):(dPgto||(emAndamento?today():''));
   let prazoAprovacao=null,prazoHS=null,prazoAposContrato=null,prazoRI=null,prazoTotal=null,totalDias=null,prazoGravame=null,prazoRI2=null;
+  let pendHS=0,pendRI=0,pendRI2=0;
 
   if(p.tipo==='Imóvel'){
     const etapaEnvio=p.etapas.find(et=>et.nome==='Envio p/ análise');
@@ -2984,6 +3056,9 @@ function renderRelatorio(){
     const dRI2Entrada=etapaRI2?etapaRI2.dataInicio:'';
     const dRI2Saida=etapaRI2?etapaRI2.dataFim:'';
     prazoRI2=dRI2Entrada?diasCorridos(dRI2Entrada,dRI2Saida||refFinal):null;
+    pendHS=dEnvio&&dContrato?pendDias(p,'hs',dEnvio,dContrato):0;
+    pendRI=dRIEntrada?pendDias(p,'ri',dRIEntrada,dRISaida||refFinal):0;
+    pendRI2=dRI2Entrada?pendDias(p,'ri2',dRI2Entrada,dRI2Saida||refFinal):0;
   } else {
     const etapaAnalise=p.etapas.find(et=>et.nome==='Processo em análise');
     const etapaVistEnvio=p.etapas.find(et=>et.nome==='Envio link vistoria digital');
@@ -3015,12 +3090,19 @@ function renderRelatorio(){
   const gargalosHtml='';
   const totalBox=totalDias!==null?`<div class="total-box${emAndamento?' andamento':(cancelado?' cancelado':'')}"><span class="total-box-label"><i class="ti ti-calendar-stats"></i> Duração total${emAndamento?' (em andamento — até hoje)':(cancelado?' (envio à análise → cancelamento)':' (envio à análise → pgto crédito)')}</span><span class="total-box-val">${totalDias} dias corridos</span></div>`:'';
   function marcoSub(dias,max){if(dias===null)return'';return dias<=max?`<div class="rel-metric-sub ok">Dentro do prazo</div>`:`<div class="rel-metric-sub alert">Acima do prazo (até ${max}d)</div>`;}
-  const prazoOutras=(totalDias!==null&&prazoHS!==null&&prazoRI!==null)?Math.max(totalDias-prazoHS-prazoRI-(prazoRI2!==null?prazoRI2:0),0):null;
-  const outrasBox=prazoOutras!==null?`<div class="rel-metric"><div class="rel-metric-label">Ação das partes</div><div class="rel-metric-val">${prazoOutras}<small> dias</small></div><div class="rel-metric-sub info">Assinaturas, docs, taxas</div></div>`:``;
+  const pendTotal=pendHS+pendRI+pendRI2;
+  const prazoOutras=(totalDias!==null&&prazoHS!==null&&prazoRI!==null)?Math.max(totalDias-pendEfetivo(prazoHS,pendHS)-pendEfetivo(prazoRI,pendRI)-(prazoRI2!==null?pendEfetivo(prazoRI2,pendRI2):0),0):null;
+  const outrasBox=prazoOutras!==null?`<div class="rel-metric"><div class="rel-metric-label">Ação das partes</div><div class="rel-metric-val">${prazoOutras}<small> dias</small></div><div class="rel-metric-sub info">${pendTotal>0?'Assinaturas, docs, taxas e '+pendTotal+' d de pendências registradas':'Assinaturas, docs, taxas'}</div></div>`:``;
   const prazoOutrasV=(totalDias!==null&&prazoHS!==null)?Math.max(totalDias-prazoHS,0):null;
   const outrasBoxV=prazoOutrasV!==null?`<div class="rel-metric"><div class="rel-metric-label">Ação das partes</div><div class="rel-metric-val">${prazoOutrasV}<small> dias</small></div><div class="rel-metric-sub info">Vistoria do vendedor, assinaturas, taxas</div></div>`:``;
-  const marcosBox=p.tipo==='Imóvel'
-    ?`<div class="rel-metric-grid"><div class="rel-metric"><div class="rel-metric-label">Com a HS (até 35 dias)</div><div class="rel-metric-val">${prazoHS!==null?prazoHS+'<small> dias</small>':'—'}</div>${marcoSub(prazoHS,35)}</div><div class="rel-metric"><div class="rel-metric-label">No RI (até 30 dias)</div><div class="rel-metric-val">${prazoRI!==null?prazoRI+'<small> dias</small>':'—'}</div>${marcoSub(prazoRI,30)}</div>${prazoRI2!==null?`<div class="rel-metric"><div class="rel-metric-label">No RI — 2º contrato (até 30 dias)</div><div class="rel-metric-val">${prazoRI2}<small> dias</small></div>${marcoSub(prazoRI2,30)}</div>`:``}${outrasBox}</div>`
+  function marcoCard(label,bruto,pend,max){
+    if(bruto===null)return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">—</div></div>`;
+    const ef=pendEfetivo(bruto,pend);
+    return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">${ef}<small> dias</small></div>${marcoSub(ef,max)}${pend>0?`<div class="rel-metric-sub info">Bruto ${bruto} d · ${pend} d com as partes</div>`:''}</div>`;
+  }
+  const pendRelHtml=(p.tipo==='Imóvel'&&(p.pendencias||[]).length)?`<div class="section-head">Pendências com as partes</div><div style="margin-bottom:1.25rem">${p.pendencias.map(x=>{const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:(refFinal||today())):null;return`<div class="pend-item"><div><b>${PEND_MARCOS[x.marco]||'—'}</b> · ${kbEsc(x.quem||'')}<small>${kbEsc(x.inicio||'')} → ${x.fim?kbEsc(x.fim):'em aberto'}${d!==null?' · '+d+' dias':''} · ${kbEsc(x.motivo||'')}</small></div></div>`}).join('')}</div>`:'';
+  const marcosGrid=p.tipo==='Imóvel'
+    ?`<div class="rel-metric-grid">${marcoCard('Com a HS (até 35 dias)',prazoHS,pendHS,35)}${marcoCard('No RI (até 30 dias)',prazoRI,pendRI,30)}${prazoRI2!==null?marcoCard('No RI — 2º contrato (até 30 dias)',prazoRI2,pendRI2,30):``}${outrasBox}</div>`
     :(prazoHS!==null?`<div class="rel-metric-grid"><div class="rel-metric"><div class="rel-metric-label">Com a HS</div><div class="rel-metric-val">${prazoHS}<small> dias</small></div><div class="rel-metric-sub info">Análise, vistoria, aprovação e gravame</div></div>${outrasBoxV}</div>`:'');
   function relStepper(milestones){
     const doneCount=milestones.filter(m=>m.date).length;
@@ -3085,9 +3167,9 @@ function renderRelatorio(){
     </tr></thead>
     <tbody><tr>
       <td>${fmt(prazoAprovacao)}</td>
-      <td>${fmt(prazoHS)}</td>
+      <td>${fmt(prazoHS)}${pendHS>0?`<div style="font-size:10px;color:var(--text3)">efetivo ${pendEfetivo(prazoHS,pendHS)} d</div>`:''}</td>
       <td>${fmt(prazoAposContrato)}</td>
-      <td>${fmt(prazoRI)}</td>
+      <td>${fmt(prazoRI)}${pendRI>0?`<div style="font-size:10px;color:var(--text3)">efetivo ${pendEfetivo(prazoRI,pendRI)} d</div>`:''}</td>
       <td class="total-col">${fmt(prazoTotal)}</td>
     </tr></tbody>
   </table>
@@ -3111,7 +3193,7 @@ function renderRelatorio(){
   </div>`;
   const statusPillClass=p.cancelado?'cancel':(p.concluido?'ok':'andamento');
   const statusPillTxt=p.cancelado?'Cancelado':(p.concluido?'Concluído · '+p.dataConclusao:'Em andamento');
-  document.getElementById('relatorio-conteudo').innerHTML=`<div class="rel-card"><div class="rel-top"><div><div class="rel-top-title">${nomeExibicao(p)}</div><div class="rel-top-sub">${p.tipo} · ${p.subtipo}${p.grupo?' · Grupo '+p.grupo:''}</div></div><span class="rel-status-pill ${statusPillClass}">${statusPillTxt}</span></div><div class="rel-body"><div class="section-head">Resumo</div><div class="rel-resumo"><div class="rel-row"><div class="rel-row-label">Consorciado</div><div class="rel-row-val">${nomeExibicao(p)}</div></div><div class="rel-row"><div class="rel-row-label">Tipo / Subtipo</div><div class="rel-row-val">${p.tipo} — ${p.subtipo}</div></div><div class="rel-row"><div class="rel-row-label">Grupo / Cota</div><div class="rel-row-val">${p.grupo||'—'}</div></div><div class="rel-row"><div class="rel-row-label">Abertura</div><div class="rel-row-val">${p.dataCriacao}</div></div><div class="rel-row"><div class="rel-row-label">Status</div><div class="rel-row-val">${p.cancelado?'Cancelado em '+(p.dataCancelamento||'—'):(p.concluido?'Concluído em '+p.dataConclusao:'Em andamento')}</div></div>${p.cancelado?'<div class="rel-row" style="grid-column:1/-1"><div class="rel-row-label" style="color:var(--red)">Motivo do cancelamento</div><div class="rel-row-val">'+(p.motivoCancelamento?kbEsc(p.motivoCancelamento):'Sem motivo informado')+'</div></div>':''}${renderCreditoRelatorio(p)}${renderReembolsoRelatorio(p)}</div>${totalBox}${marcosBox||""}${gargalosHtml}${stepperHtml}${tabelaPrazosHtml}<div class="section-head">Linha do tempo detalhada</div>${etapasHtml}</div></div>`
+  document.getElementById('relatorio-conteudo').innerHTML=`<div class="rel-card"><div class="rel-top"><div><div class="rel-top-title">${nomeExibicao(p)}</div><div class="rel-top-sub">${p.tipo} · ${p.subtipo}${p.grupo?' · Grupo '+p.grupo:''}</div></div><span class="rel-status-pill ${statusPillClass}">${statusPillTxt}</span></div><div class="rel-body"><div class="section-head">Resumo</div><div class="rel-resumo"><div class="rel-row"><div class="rel-row-label">Consorciado</div><div class="rel-row-val">${nomeExibicao(p)}</div></div><div class="rel-row"><div class="rel-row-label">Tipo / Subtipo</div><div class="rel-row-val">${p.tipo} — ${p.subtipo}</div></div><div class="rel-row"><div class="rel-row-label">Grupo / Cota</div><div class="rel-row-val">${p.grupo||'—'}</div></div><div class="rel-row"><div class="rel-row-label">Abertura</div><div class="rel-row-val">${p.dataCriacao}</div></div><div class="rel-row"><div class="rel-row-label">Status</div><div class="rel-row-val">${p.cancelado?'Cancelado em '+(p.dataCancelamento||'—'):(p.concluido?'Concluído em '+p.dataConclusao:'Em andamento')}</div></div>${p.cancelado?'<div class="rel-row" style="grid-column:1/-1"><div class="rel-row-label" style="color:var(--red)">Motivo do cancelamento</div><div class="rel-row-val">'+(p.motivoCancelamento?kbEsc(p.motivoCancelamento):'Sem motivo informado')+'</div></div>':''}${renderCreditoRelatorio(p)}${renderReembolsoRelatorio(p)}</div>${totalBox}${marcosGrid||""}${pendRelHtml}${gargalosHtml}${stepperHtml}${tabelaPrazosHtml}<div class="section-head">Linha do tempo detalhada</div>${etapasHtml}</div></div>`
 }
 
 document.querySelectorAll('.modal-backdrop').forEach(b=>{b.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')})});
