@@ -84,6 +84,22 @@
   .tipobar{padding:14px 22px 0}
   .tipobar .sec{margin-bottom:0;background:#fff}
   @media(max-width:600px){.tipobar{padding:10px 10px 0}}
+  /* Tipo de processo em faixa compacta: tudo numa linha (quebra só se faltar largura) */
+  .tipobar{padding:8px 16px 0}
+  #sec_tipo{border-radius:10px}
+  #sec_tipo>h2{display:none}
+  #sec_tipo .body{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:8px 12px}
+  #sec_tipo .body>.hint{display:none}
+  #sec_tipo .field:not(.hide),#sec_tipo #v_cond_box:not(.hide){margin:0!important;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  #sec_tipo .field>label,#sec_tipo #v_cond_box>label{margin:0;white-space:nowrap;font-size:12px}
+  #sec_tipo .field>.hint,#sec_tipo #v_cond_box>.hint{flex:1 0 100%;margin:0;font-size:11.5px}
+  #sec_tipo .hint:empty{display:none}
+  #sec_tipo .chips{gap:5px;align-items:center}
+  #sec_tipo .chip{padding:3px 11px;font-size:12.5px}
+  #modo::before,#emissao::before{font-size:12px;font-weight:700;color:var(--muted);margin-right:3px}
+  #modo::before{content:"Tipo"}
+  #emissao::before{content:"Emitir"}
+  #emissao{margin:0!important}
   .hint-box{background:#f4f6fa;border-left:3px solid var(--navy,#1e3460);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.55;color:#333;text-align:left}
   .hint-box .hb-t{display:block;font-weight:800;color:var(--navy,#1e3460);margin:10px 0 3px}
   .hint-box .hb-t:first-child{margin-top:0}
@@ -440,7 +456,7 @@
           <div class="hint">Define a referência do valor mínimo: usado → saldo devedor · 0km → fundo comum.</div>
         </div>
       </div>
-      <div class="chips" id="emissao" style="margin-top:12px">
+      <div class="chips" id="emissao" style="margin-top:12px" title="Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.">
         <span class="chip on" data-v="completo">Processo completo</span>
         <span class="chip" data-v="avulso">Checklist avulso</span>
       </div>
