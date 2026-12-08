@@ -21,6 +21,8 @@
     --line:#e3e3e8;
     --ok:#1f9d55;
   }
+  :root{--hdr-h:44px}
+  @media(max-width:1500px){:root{--hdr-h:80px}}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 
@@ -43,7 +45,7 @@
   @media(max-width:1100px){main{grid-template-columns:1fr}}
 
   /* ===================== FORM ===================== */
-  #form{background:#fff;border-right:1px solid var(--line);padding:22px;overflow-y:auto;max-height:calc(100vh - 82px)}
+  #form{background:#fff;border-right:1px solid var(--line);padding:22px;overflow-y:auto;max-height:calc(100vh - var(--hdr-h))}
   @media(max-width:1100px){#form{max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
   .sec{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
   .sec>h2{background:var(--navy);color:#fff;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:11px 14px;display:flex;align-items:center;gap:8px}
@@ -109,11 +111,11 @@
   @media(max-width:700px){nav.tabs{padding:0 10px}nav.tabs button{padding:11px 12px;font-size:13px}nav.tabs .tabs-acoes{overflow-x:auto;justify-content:flex-start}}
   @media(max-width:1250px){nav.tabs{flex-wrap:wrap}nav.tabs .tabs-acoes{width:100%;justify-content:flex-end;padding:0 0 8px}}
   #tab_termo{background:var(--bg)}
-  #termo_frame{display:block;width:100%;border:0;height:calc(100vh - 108px)}
+  #termo_frame{display:block;width:100%;border:0;height:calc(100vh - var(--hdr-h))}
   #tab_dps{background:var(--bg)}
-  #dps_frame{display:block;width:100%;border:0;height:calc(100vh - 108px)}
+  #dps_frame{display:block;width:100%;border:0;height:calc(100vh - var(--hdr-h))}
   #tab_dcomp{background:var(--bg)}
-  #dcomp_frame{display:block;width:100%;border:0;height:calc(100vh - 108px)}
+  #dcomp_frame{display:block;width:100%;border:0;height:calc(100vh - var(--hdr-h))}
   .page{padding:26px;max-width:1180px;margin:0 auto}
   /* barra de processos */
   #procbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 28px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -165,7 +167,7 @@
   #gerar{width:100%;padding:14px;font-size:16px}
 
   /* ===================== RESULTADO ===================== */
-  #resultado{padding:26px;overflow-y:auto;max-height:calc(100vh - 108px)}
+  #resultado{padding:26px;overflow-y:auto;max-height:calc(100vh - var(--hdr-h))}
   @media(max-width:1100px){#resultado{max-height:none}}
   #vazio{color:var(--muted);text-align:center;margin-top:12vh;line-height:1.7}
   #vazio .arcbig{width:70px;height:70px;margin:0 auto 18px;border-radius:50%;border:9px solid var(--coral);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(-45deg);opacity:.35}
@@ -365,7 +367,7 @@
 <script src="moeda-br.js"></script>
 </head>
 <body>
-<script src="topbar-redecon.js" data-pagina="checklist" data-titulo="Painel de Checklist" data-compacto="1"></script>
+<script src="topbar-redecon.js?v=20261208b" data-pagina="checklist" data-titulo="Painel de Checklist" data-compacto="1" data-abas="nav.tabs"></script>
 
 <script type="module">
   import { requireAuth, userBadgeHTML } from './auth.js';

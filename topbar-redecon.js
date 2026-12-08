@@ -38,6 +38,18 @@
     + '.rc-topbar.rc-compacto #rc-userbox .topbar-user button{padding:2px 8px;font-size:11.5px}'
     + '@media(max-width:900px){.rc-topbar.rc-compacto{height:38px;padding:0 10px;gap:8px}.rc-topbar.rc-compacto .rc-logo{height:20px}.rc-topbar.rc-compacto .rc-nav a{padding:5px 8px;font-size:11.5px}}'
     + '@media(max-width:520px){.rc-topbar.rc-compacto .rc-logo{height:16px}.rc-topbar.rc-compacto .rc-nav a{padding:5px 4px;font-size:11px}}'
+    /* abas da página dentro da barra (data-abas="nav.tabs"): uma linha só, sem barra de abas separada */
+    + '.rc-topbar.rc-com-abas .rc-sep,.rc-topbar.rc-com-abas .rc-titulo,.rc-topbar.rc-com-abas .rc-nav a.rc-central{display:none}'
+    + '.rc-topbar.rc-com-abas .rc-nav{margin-left:0;flex:0 0 auto}'
+    + '.rc-topbar .rc-abas{background:transparent!important;flex:1 1 auto;min-width:0;display:flex!important;flex-wrap:nowrap!important;align-items:stretch;gap:0!important;padding:0!important;align-self:stretch;overflow:hidden}'
+    + '.rc-topbar .rc-abas>button{padding:0 11px!important;font-size:12.5px!important;white-space:nowrap;border-bottom:2px solid transparent!important;border-top:2px solid transparent!important}'
+    + '.rc-topbar .rc-abas>button.on{border-bottom-color:#ef3b16!important}'
+    + '.rc-topbar .rc-abas>button.hide{display:none}'
+    + '.rc-topbar .rc-abas>span{align-self:center}'
+    + '.rc-topbar .rc-abas .tabs-acoes{margin-left:auto;width:auto!important;padding:0 0 0 10px!important;gap:6px!important;overflow:visible!important;justify-content:flex-end!important;flex-wrap:nowrap}'
+    + '.rc-topbar .rc-abas .tabs-acoes .btn{padding:3px 9px!important;font-size:12px!important}'
+    /* tela estreita: a barra quebra em duas linhas (abas na de baixo) */
+    + '@media(max-width:1500px){.rc-topbar.rc-com-abas{height:auto;min-height:40px;flex-wrap:wrap;row-gap:0}.rc-topbar.rc-com-abas .rc-brand{padding:5px 0}.rc-topbar.rc-com-abas .rc-nav{margin-left:auto}.rc-topbar .rc-abas{order:5;flex:1 0 100%;height:34px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #27282f}}'
     + '@media print{.rc-topbar{display:none!important}}';
 
   var links = [
@@ -70,6 +82,17 @@
   function mostrarAtivo(){ try{ var nv = document.querySelector('.rc-nav'), on = nv && nv.querySelector('a.on'); if(on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, on.offsetLeft - nv.offsetLeft - 8); }catch(e){} }
   mostrarAtivo();
   window.addEventListener('resize', mostrarAtivo);
+  /* abas da página dentro da barra: o elemento é movido (não copiado), então ids, eventos e seletores continuam valendo */
+  var seletorAbas = s && s.dataset.abas;
+  if(seletorAbas){
+    var juntarAbas = function(){ try{
+      var el = document.querySelector(seletorAbas), h = document.querySelector('.rc-topbar'), nv = h && h.querySelector('.rc-nav');
+      if(!el || !h || el.parentNode === h) return;
+      el.classList.add('rc-abas'); h.classList.add('rc-com-abas');
+      h.insertBefore(el, nv);
+    }catch(e){} };
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', juntarAbas); else juntarAbas();
+  }
   /* compacto: some ao rolar para baixo; volta ao rolar para cima, no topo da página, ao encostar o mouse na borda ou ao focar um item da barra */
   if(compacto){ try{
     var hdr = document.querySelector('.rc-topbar'), lastY = window.pageYOffset || 0, tick = false;
