@@ -848,13 +848,21 @@ const PEND_MARCOS={ri:'No RI',hs:'Com a HS (análise → contrato)',ri2:'No RI �
 const PEND_QUEM=['Consorciado','Vendedor','Terceiros (banco, prefeitura, outros)'];
 function pendValida(s){return /^\d{2}\/\d{2}\/\d{4}$/.test(String(s||''))&&!!parseDMY(s)}
 function pendLista(p,marco){return ((p&&p.pendencias)||[]).filter(x=>x&&x.marco===marco&&pendValida(x.inicio))}
-function pendDias(p,marco,ini,fim){
-  const a=parseDMY(ini),b=parseDMY(fim);if(!a||!b||b<a)return 0;
+function pendIntervalos(p,marco,ini,fim){
+  const a=parseDMY(ini),b=parseDMY(fim);if(!a||!b||b<a)return[];
   const iv=pendLista(p,marco).map(x=>{let s0=parseDMY(x.inicio),e0=pendValida(x.fim)?parseDMY(x.fim):b;s0=s0<a?a:s0;e0=e0>b?b:e0;return e0>s0?[s0,e0]:null}).filter(Boolean).sort((u,v)=>u[0]-v[0]);
-  let tot=0,cur=null;
-  iv.forEach(x=>{if(!cur){cur=[x[0],x[1]];return}if(x[0]<=cur[1]){if(x[1]>cur[1])cur[1]=x[1]}else{tot+=Math.round((cur[1]-cur[0])/864e5);cur=[x[0],x[1]]}});
-  if(cur)tot+=Math.round((cur[1]-cur[0])/864e5);
-  return tot;
+  const out=[];iv.forEach(x=>{const l=out[out.length-1];if(l&&x[0]<=l[1]){if(x[1]>l[1])l[1]=x[1]}else out.push([x[0],x[1]])});
+  return out;
+}
+const _dd=(x,y)=>Math.round((y-x)/864e5);
+function pendDias(p,marco,ini,fim){return pendIntervalos(p,marco,ini,fim).reduce((t,x)=>t+_dd(x[0],x[1]),0)}
+/* trechos da janela FORA das pendências (no RI, cada um é uma "ida" ao cartório). Sem pendência: um trecho só. */
+function pendTrechos(p,marco,ini,fim){
+  const a=parseDMY(ini),b=parseDMY(fim);if(!a||!b||b<a)return[];
+  const iv=pendIntervalos(p,marco,ini,fim),t=[];let cur=a;
+  iv.forEach(x=>{if(x[0]>cur)t.push(_dd(cur,x[0]));cur=x[1]});
+  if(b>cur)t.push(_dd(cur,b));
+  return t;
 }
 function pendEfetivo(bruto,pend){return bruto===null?null:Math.max(bruto-pend,0)}
 function achaEtapa(p,chave){for(const nome of ALIAS_ETAPAS[chave]){const e=p.etapas.find(x=>x.nome===nome);if(e)return e}return undefined}
@@ -2365,7 +2373,7 @@ function estMarcosVeiculo(p){
 // "Prazo com a HS" do veículo: 4 trechos que não dependem do cliente. Só calcula se os 4 existirem.
 // Imóvel: prazos já sem os dias de pendência das partes (pendências registradas no processo)
 function estHSef(p){const m=estMarcosImovel(p);const b=diasCorridos(m.env,m.contIni);return b===null?null:pendEfetivo(b,pendDias(p,'hs',m.env,m.contIni))}
-function estRIef(p){const m=estMarcosImovel(p);const b=diasCorridos(m.riIni,m.riFim);return b===null?null:pendEfetivo(b,pendDias(p,'ri',m.riIni,m.riFim))}
+function estRIef(p){const m=estMarcosImovel(p);const b=diasCorridos(m.riIni,m.riFim);if(b===null)return null;const t=pendTrechos(p,'ri',m.riIni,m.riFim);return t.length?Math.max.apply(null,t):b}   // RI: vale a pior ida ao cartório
 function estHSVeiculo(p){
   const m=estMarcosVeiculo(p);
   const t=[diasCorridos(m.an,m.vistEnv),diasCorridos(m.vistOk,m.apr),diasCorridos(m.apr,m.assIniHS),diasCorridos(m.grEnv,m.pg)];
@@ -2772,7 +2780,7 @@ function renderPendencias(p){
     +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-success btn-sm" onclick="pendSalvar()"><i class="ti ti-check"></i> Salvar pendência</button><button class="btn btn-secondary btn-sm" onclick="pendForm(false)">Cancelar</button></div></div>':'';
   return '<div class="pend-wrap"><div class="pend-head"><span><i class="ti ti-player-pause" style="font-size:13px;vertical-align:-2px"></i> Pendências com as partes</span>'
     +(_pendForm?'':'<button class="add-comment-btn" style="text-transform:none" onclick="pendForm(true)"><i class="ti ti-plus" style="font-size:11px"></i> registrar pendência</button>')+'</div>'
-    +'<div class="pend-ajuda">Períodos em que o processo ficou parado por causa do consorciado, do vendedor ou de terceiros. Esses dias saem do prazo “Com a HS” ou “No RI” no relatório e nas estatísticas; o prazo bruto continua visível.</div>'
+    +'<div class="pend-ajuda">Períodos em que o processo ficou parado por causa do consorciado, do vendedor ou de terceiros. Esses dias saem do prazo “Com a HS” ou “No RI” no relatório e nas estatísticas; o prazo bruto continua visível. No RI, cada volta ao cartório conta como uma ida, com meta própria de 30 dias.</div>'
     +lista+form+'</div>';
 }
 function pendForm(abrir){_pendForm=!!abrir;renderDetalhe();}
@@ -3033,7 +3041,7 @@ function renderRelatorio(){
   // Cancelado: a contagem para na data do cancelamento (não segue até hoje)
   const refFinal=cancelado?(p.dataCancelamento||dPgto||''):(dPgto||(emAndamento?today():''));
   let prazoAprovacao=null,prazoHS=null,prazoAposContrato=null,prazoRI=null,prazoTotal=null,totalDias=null,prazoGravame=null,prazoRI2=null;
-  let pendHS=0,pendRI=0,pendRI2=0;
+  let pendHS=0,pendRI=0,pendRI2=0,idasRI=null,idasRI2=null;
 
   if(p.tipo==='Imóvel'){
     const etapaEnvio=p.etapas.find(et=>et.nome==='Envio p/ análise');
@@ -3059,6 +3067,8 @@ function renderRelatorio(){
     pendHS=dEnvio&&dContrato?pendDias(p,'hs',dEnvio,dContrato):0;
     pendRI=dRIEntrada?pendDias(p,'ri',dRIEntrada,dRISaida||refFinal):0;
     pendRI2=dRI2Entrada?pendDias(p,'ri2',dRI2Entrada,dRI2Saida||refFinal):0;
+    idasRI=pendRI>0?pendTrechos(p,'ri',dRIEntrada,dRISaida||refFinal):null;
+    idasRI2=pendRI2>0?pendTrechos(p,'ri2',dRI2Entrada,dRI2Saida||refFinal):null;
   } else {
     const etapaAnalise=p.etapas.find(et=>et.nome==='Processo em análise');
     const etapaVistEnvio=p.etapas.find(et=>et.nome==='Envio link vistoria digital');
@@ -3095,14 +3105,15 @@ function renderRelatorio(){
   const outrasBox=prazoOutras!==null?`<div class="rel-metric"><div class="rel-metric-label">Ação das partes</div><div class="rel-metric-val">${prazoOutras}<small> dias</small></div><div class="rel-metric-sub info">${pendTotal>0?'Assinaturas, docs, taxas e '+pendTotal+' d de pendências registradas':'Assinaturas, docs, taxas'}</div></div>`:``;
   const prazoOutrasV=(totalDias!==null&&prazoHS!==null)?Math.max(totalDias-prazoHS,0):null;
   const outrasBoxV=prazoOutrasV!==null?`<div class="rel-metric"><div class="rel-metric-label">Ação das partes</div><div class="rel-metric-val">${prazoOutrasV}<small> dias</small></div><div class="rel-metric-sub info">Vistoria do vendedor, assinaturas, taxas</div></div>`:``;
-  function marcoCard(label,bruto,pend,max){
+  function marcoCard(label,bruto,pend,max,idas){
     if(bruto===null)return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">—</div></div>`;
-    const ef=pendEfetivo(bruto,pend);
-    return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">${ef}<small> dias</small></div>${marcoSub(ef,max)}${pend>0?`<div class="rel-metric-sub info">Bruto ${bruto} d · ${pend} d com as partes</div>`:''}</div>`;
+    const ef=pendEfetivo(bruto,pend),porIda=idas&&idas.length>1;
+    const sub=porIda?(Math.max.apply(null,idas)<=max?`<div class="rel-metric-sub ok">Dentro do prazo (cada ida até ${max}d)</div>`:`<div class="rel-metric-sub alert">Acima do prazo (alguma ida passou de ${max}d)</div>`):marcoSub(ef,max);
+    return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">${ef}<small> dias</small></div>${sub}${pend>0?`<div class="rel-metric-sub info">Bruto ${bruto} d · ${pend} d com as partes${porIda?' · '+idas.length+' idas: '+idas.join(' d + ')+' d':''}</div>`:''}</div>`;
   }
   const pendRelHtml=(p.tipo==='Imóvel'&&(p.pendencias||[]).length)?`<div class="section-head">Pendências com as partes</div><div style="margin-bottom:1.25rem">${p.pendencias.map(x=>{const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:(refFinal||today())):null;return`<div class="pend-item"><div><b>${PEND_MARCOS[x.marco]||'—'}</b> · ${kbEsc(x.quem||'')}<small>${kbEsc(x.inicio||'')} → ${x.fim?kbEsc(x.fim):'em aberto'}${d!==null?' · '+d+' dias':''} · ${kbEsc(x.motivo||'')}</small></div></div>`}).join('')}</div>`:'';
   const marcosGrid=p.tipo==='Imóvel'
-    ?`<div class="rel-metric-grid">${marcoCard('Com a HS (até 35 dias)',prazoHS,pendHS,35)}${marcoCard('No RI (até 30 dias)',prazoRI,pendRI,30)}${prazoRI2!==null?marcoCard('No RI — 2º contrato (até 30 dias)',prazoRI2,pendRI2,30):``}${outrasBox}</div>`
+    ?`<div class="rel-metric-grid">${marcoCard('Com a HS (até 35 dias)',prazoHS,pendHS,35)}${marcoCard('No RI (até 30 dias)',prazoRI,pendRI,30,idasRI)}${prazoRI2!==null?marcoCard('No RI — 2º contrato (até 30 dias)',prazoRI2,pendRI2,30,idasRI2):``}${outrasBox}</div>`
     :(prazoHS!==null?`<div class="rel-metric-grid"><div class="rel-metric"><div class="rel-metric-label">Com a HS</div><div class="rel-metric-val">${prazoHS}<small> dias</small></div><div class="rel-metric-sub info">Análise, vistoria, aprovação e gravame</div></div>${outrasBoxV}</div>`:'');
   function relStepper(milestones){
     const doneCount=milestones.filter(m=>m.date).length;
