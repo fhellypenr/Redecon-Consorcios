@@ -715,6 +715,7 @@ const AVERB_ABERTURA='Boa tarde, [Nome]! Tudo bem?\n\nA averbação do contrato 
 const AVERB_ANEXOS='Segue em anexo o contrato assinado, a matrícula atualizada e o comprovante das custas do Registro de Imóveis para o seu arquivo. 📄';
 const MSG_AVERB_COMPRA=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento ao vendedor. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
 const MSG_AVERB_REEMBOLSO=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento ao vendedor. Avisaremos assim que for feito.\n\nSobre o reembolso das custas pagas (ITBI e emolumentos): vamos encaminhar o pedido à HS e te avisamos assim que houver retorno.\n\n'+AVERB_ANEXOS;
+const MSG_AVERB_SEM_VENDEDOR=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
 const MSG_AVERB_QUITACAO=AVERB_ABERTURA+'Agora a HS fará a conferência e programará o pagamento da quitação do financiamento. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
 const MSG_AVERB_TRANSF=AVERB_ABERTURA+'Agora a HS fará a conferência e concluirá a transferência do consórcio. Avisaremos assim que for feito.\n\n'+AVERB_ANEXOS;
 const MSG_TRANSF_CONCLUIDA='Boa tarde, [Nome]! Tudo certo?\n\nA HS concluiu a transferência: a cota e o imóvel agora estão em nome de [Nome do novo titular]. ✅\n\nFoi um prazer acompanhar esse processo. Seguimos à disposição para o que precisar! 😊';
@@ -746,7 +747,8 @@ const ETAPAS_IMOVEL=[
   {nome:'Emolumentos',tipo:'unico',msg:'Bom dia, [Nome]! Tudo bem?\n\nO Registro de Imóveis liberou a taxa de Emolumentos para concluir a averbação na matrícula.\n\nO pagamento pode ser feito via PIX (QR Code), o que garante processamento automático e mais agilidade.\n\nAssim que realizar o pagamento, pedimos que nos envie o comprovante para anexarmos ao processo.'},
   {nome:'Averbação concluída',tipo:'unico',msgVariantes:[
     {label:'Compra e venda',texto:MSG_AVERB_COMPRA},
-    {label:'Com reembolso de custas',texto:MSG_AVERB_REEMBOLSO}
+    {label:'Com reembolso de custas',texto:MSG_AVERB_REEMBOLSO},
+    {label:'Sem vendedor (obra, reforma, reembolso)',texto:MSG_AVERB_SEM_VENDEDOR}
   ]},
   {nome:'Programação de pagamento',tipo:'unico',msgVariantes:[
     {label:'Ao vendedor',texto:MSG_PGTO_VENDEDOR},
@@ -1318,6 +1320,8 @@ function _atualizarOverrideImovel(ov, tipo, subtipo){
   } else {
     const e = acha('Emolumentos');
     if(acha('Averbação concluída')<0 && e>=0 && doBase('Averbação concluída')) c.splice(e+1,0,clone(doBase('Averbação concluída')));
+    const k = acha('Averbação concluída');
+    if(k>=0 && c[k].msgVariantes && c[k].msgVariantes.length===2 && c[k].msgVariantes[0].texto===MSG_AVERB_COMPRA && c[k].msgVariantes[1].texto===MSG_AVERB_REEMBOLSO && doBase('Averbação concluída') && doBase('Averbação concluída').msgVariantes) c[k] = clone(doBase('Averbação concluída'));
     const j = acha('Programação de pagamento');
     if(j>=0 && !c[j].msgVariantes && c[j].msg===PGTO_IMOVEL_ANTIGA && doBase('Programação de pagamento')) c[j] = clone(doBase('Programação de pagamento'));
   }
@@ -1494,6 +1498,7 @@ async function carregar(){
       if(!b) return;
       if(et.nome==='Programação de pagamento' && b.msgVariantes && et.msg===PGTO_IMOVEL_ANTIGA){ et.msg='VARIANTES'; et.msgVariantes=JSON.parse(JSON.stringify(b.msgVariantes)); precisaSalvar=true; }
       if(et.nome==='Averbação concluída' && p.subtipo==='Transferência com bem entregue' && et.msg===AVERB_TRANSF_ANTIGA){ et.msg=b.msg; precisaSalvar=true; }
+      if(et.nome==='Averbação concluída' && b.msgVariantes && Array.isArray(et.msgVariantes) && et.msgVariantes.length===2 && et.msgVariantes[0].texto===MSG_AVERB_COMPRA && et.msgVariantes[1].texto===MSG_AVERB_REEMBOLSO){ et.msgVariantes=JSON.parse(JSON.stringify(b.msgVariantes)); precisaSalvar=true; }
     });
   });
   processos.forEach(p=>{
