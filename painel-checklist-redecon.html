@@ -3803,13 +3803,13 @@ function atualizarMensagensEnvio(modo){
   /* 1) Junto ao PDF do cliente */
   msgs.push({
     titulo: '📄 Junto ao PDF do cliente',
-    texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+nomeCliente+'. Pedimos que verifique o arquivo para dar andamento.\n\n📌 Importante: Atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+    texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+nomeCliente+'. Pedimos que verifique o arquivo para dar andamento.\n\n📄 Importante: atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
   });
 
   /* 2) Declaração de saúde -- só PF */
   if(tipoCliente==='pf'){
     const taxaSeguro = modo==='veiculo' ? '0,08881%' : '0,05551%';
-    let txt = nomeCliente+' precisa responder as 5 perguntas acima para a confecção da Declaração de Saúde referente ao Seguro Prestamista.\n\n🛡️ O seguro é obrigatório e garante a quitação do saldo devedor em caso de morte ou invalidez do titular.\n\nTaxa: '+taxaSeguro+' sobre o saldo devedor';
+    let txt = nomeCliente+' precisa responder as 5 perguntas acima para a confecção da Declaração de Saúde referente ao Seguro Prestamista.\n\n📋 O seguro é obrigatório e garante a quitação do saldo devedor em caso de morte ou invalidez do titular.\n\nTaxa mensal: '+taxaSeguro+' sobre o saldo devedor';
     txt += seguroVal ? (', com valor inicial de R$ '+seguroVal+', reduzindo conforme a amortização do saldo.') : '.';
     msgs.push({titulo:'🩺 Junto às 5 perguntas (Declaração de Saúde)', texto:txt});
   }
@@ -3818,7 +3818,7 @@ function atualizarMensagensEnvio(modo){
   if(modo==='imovel' && tipoCliente==='pf' && ['solteiro','divorciado','viuvo'].includes(ecCliente)){
     msgs.push({
       titulo: '✍️ Junto à Declaração de Não União Estável',
-      texto: 'As assinaturas ('+nomeCliente+' + 2 testemunhas) devem ser por Gov, ICP-Brasil ou e-Notariado.'
+      texto: 'Segue em anexo a Declaração de Não União Estável. 📄 As assinaturas ('+nomeCliente+' e 2 testemunhas) devem ser digitais, por GOV.BR, ICP-Brasil ou e-Notariado. Depois de assinada, nos envie o arquivo para conferirmos.'
     });
   }
 
@@ -3850,11 +3850,11 @@ function atualizarMensagensEnvio(modo){
         const lista = nomesV.length>1 ? nomesV.join(', ') : nomesV[0];
         if(transf) msgs.push({
           titulo: '📄 Junto ao PDF do atual titular',
-          texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+', atual titular da cota, e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: Atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+          texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+', atual titular da cota, e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n📄 Importante: atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.\n\nPara o contrato, pode nos confirmar o valor da negociação (o valor de compra e venda combinado com o comprador)?'
         });
         else msgs.push({
           titulo: '📄 Junto ao PDF do(s) vendedor(es)',
-          texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+' e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: Atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+          texto: 'Segue em anexo o PDF com as orientações e documentos necessários de '+lista+' e do imóvel. Pedimos que verifiquem o arquivo para dar andamento.\n\n📄 Importante: atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.\n\nPara o contrato, pode nos confirmar o valor da negociação (o valor de compra e venda combinado com o comprador)?'
         });
       }
     }
@@ -3864,13 +3864,13 @@ function atualizarMensagensEnvio(modo){
     const vId = document.getElementById('v_id').value.trim();
     msgs.push({
       titulo: '📄 Junto ao PDF do atual titular e do veículo',
-      texto: 'Segue em anexo o PDF com as orientações e documentos necessários do atual titular da cota e do veículo'+(vId?' ('+vId+')':'')+'. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: os débitos do veículo (multas, IPVA e licenciamento) precisam estar quitados para a transferência no DETRAN. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+      texto: 'Segue em anexo o PDF com as orientações e documentos necessários do atual titular da cota e do veículo'+(vId?' ('+vId+')':'')+'. Pedimos que verifiquem o arquivo para dar andamento.\n\n📄 Importante: os débitos do veículo (multas, IPVA e licenciamento) precisam estar quitados para a transferência no DETRAN. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
     });
   } else if(modo==='veiculo'){
     const vId = document.getElementById('v_id').value.trim();
     msgs.push({
       titulo: '📄 Junto ao PDF do veículo e vendedor',
-      texto: 'Segue em anexo o PDF com as orientações e documentos necessários do vendedor e do veículo'+(vId?' ('+vId+')':'')+'. Pedimos que verifiquem o arquivo para dar andamento.\n\n📌 Importante: Atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
+      texto: 'Segue em anexo o PDF com as orientações e documentos necessários do vendedor e do veículo'+(vId?' ('+vId+')':'')+'. Pedimos que verifiquem o arquivo para dar andamento.\n\n📄 Importante: atentar para as informações sobre as custas do processo. Recomendamos a leitura completa para evitar imprevistos ao longo das etapas.'
     });
   }
 
