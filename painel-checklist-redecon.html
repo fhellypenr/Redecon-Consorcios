@@ -21,8 +21,7 @@
     --line:#e3e3e8;
     --ok:#1f9d55;
   }
-  :root{--hdr-h:44px}
-  @media(max-width:1500px){:root{--hdr-h:80px}}
+  :root{--hdr-h:72px}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 
@@ -81,25 +80,43 @@
   #gdiModal .gdi-pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.55;background:#f4f6fa;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0 14px}
   .ini-passos{margin:6px 0 0 20px;font-size:14px;line-height:1.6}
   .ini-passos li{margin:8px 0}
-  .tipobar{padding:14px 22px 0}
-  .tipobar .sec{margin-bottom:0;background:#fff}
-  @media(max-width:600px){.tipobar{padding:10px 10px 0}}
-  /* Tipo de processo em faixa compacta: tudo numa linha (quebra só se faltar largura) */
-  .tipobar{padding:8px 16px 0}
-  #sec_tipo{border-radius:10px}
-  #sec_tipo>h2{display:none}
-  #sec_tipo .body{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:8px 12px}
-  #sec_tipo .body>.hint{display:none}
-  #sec_tipo .field:not(.hide),#sec_tipo #v_cond_box:not(.hide){margin:0!important;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-  #sec_tipo .field>label,#sec_tipo #v_cond_box>label{margin:0;white-space:nowrap;font-size:12px}
-  #sec_tipo .field>.hint,#sec_tipo #v_cond_box>.hint{flex:1 0 100%;margin:0;font-size:11.5px}
-  #sec_tipo .hint:empty{display:none}
+  /* Cartão do processo: nome + botões de arquivo em cima; embaixo, as escolhas, cada uma com rótulo e estilo próprios */
+  .tipobar{padding:10px 16px 0}
+  @media(max-width:600px){.tipobar{padding:8px 8px 0}}
+  #sec_tipo{border-radius:12px;background:#fff;margin-bottom:0;overflow:hidden}
+  #sec_tipo>h2,#sec_tipo .body>.hint,#sec_tipo .hint:empty{display:none}
+  #sec_tipo .body{padding:0}
+  .tp-topo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:9px 14px;border-bottom:1px solid var(--line);background:#fafafb}
+  .tp-proc{display:flex;align-items:baseline;gap:10px;flex:1 1 260px;min-width:0}
+  .tp-lbl,#sec_tipo .field label,#sec_tipo #v_cond_box>label{font-size:12px;font-weight:600;color:var(--muted);margin:0;white-space:nowrap}
+  .tp-nota{font-weight:400;margin-left:6px}
+  .tp-nome{font-size:15px;font-weight:700;color:var(--navy);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tp-nome.vazio{font-weight:500;color:var(--muted)}
+  .tp-acoes{display:flex;flex-wrap:wrap;gap:6px}
+  .tp-acoes .btn{padding:5px 11px;font-size:12.5px;white-space:nowrap}
+  .tp-grade{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 32px;padding:11px 14px 13px}
+  .tp-col,#sec_tipo .field:not(.hide){display:flex;flex-direction:column;gap:6px;margin:0!important}
+  .tp-larga{flex:1 1 640px;min-width:0;container-type:inline-size}
+  #v_cond_wrap{flex-direction:row!important;flex-wrap:wrap;gap:12px 32px!important}
+  #v_cond_wrap>div,#v_cond_wrap #v_cond_box{display:flex;flex-direction:column;gap:6px;margin:0!important;min-width:0}
+  #sec_tipo .hint{margin:0;font-size:11.5px;flex:0 0 auto}
+  #sec_tipo .chips{flex:0 0 auto}
   #sec_tipo .chips{gap:5px;align-items:center}
-  #sec_tipo .chip{padding:3px 11px;font-size:12.5px}
-  #modo::before,#emissao::before{font-size:12px;font-weight:700;color:var(--muted);margin-right:3px}
-  #modo::before{content:"Tipo"}
-  #emissao::before{content:"Emitir"}
-  #emissao{margin:0!important}
+  /* utilização (vários): grade alinhada, sem palavra sozinha na última linha; no celular volta a fluir */
+  @container (min-width:900px){#p_utz{display:grid;grid-template-columns:repeat(4,max-content);gap:6px 8px;justify-items:start}}
+  @container (min-width:600px) and (max-width:899.9px){#p_utz{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 8px;justify-items:start}}
+  /* escolha única: botões unidos, o marcado fica escuro */
+  #sec_tipo .chips.seg{gap:0;flex-wrap:nowrap;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  #sec_tipo .chips.seg .chip{border:0;border-right:1px solid var(--line);border-radius:0;padding:5px 14px;font-size:12.5px;font-weight:500;background:#fff;color:#333}
+  #sec_tipo .chips.seg .chip:last-child{border-right:0}
+  #sec_tipo .chips.seg .chip:hover{background:#f4f4f6}
+  #sec_tipo .chips.seg .chip.on{background:var(--navy);color:#fff;font-weight:600}
+  /* múltipla escolha: caixinha marcada */
+  #sec_tipo .chips.multi .chip{padding:4px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+  #sec_tipo .chips.multi .chip::before{content:"";width:13px;height:13px;border:1.5px solid #b4b4be;border-radius:4px;box-sizing:border-box;font-size:10px;line-height:10px;text-align:center;color:#fff;flex:0 0 auto}
+  #sec_tipo .chips.multi .chip.on{background:#fdf1ee;border-color:var(--coral);color:var(--coral);font-weight:600}
+  #sec_tipo .chips.multi .chip.on::before{content:"✓";background:var(--coral);border-color:var(--coral)}
+  @media(max-width:600px){.tp-nome{white-space:normal;overflow:visible}.tp-acoes{flex-wrap:nowrap;width:100%}.tp-acoes .btn{padding:5px 8px;font-size:12px}#v_utz.seg{flex-direction:column;width:100%}#v_utz.seg .chip{border-right:0;border-bottom:1px solid var(--line);text-align:left}#v_utz.seg .chip:last-child{border-bottom:0}.tp-grade{gap:12px 18px}}
   .hint-box{background:#f4f6fa;border-left:3px solid var(--navy,#1e3460);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.55;color:#333;text-align:left}
   .hint-box .hb-t{display:block;font-weight:800;color:var(--navy,#1e3460);margin:10px 0 3px}
   .hint-box .hb-t:first-child{margin-top:0}
@@ -118,14 +135,8 @@
   nav.tabs button{background:transparent;border:0;color:#a9a9b4;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
   nav.tabs button:hover{color:#fff}
   nav.tabs button.on{color:#fff;border-bottom-color:var(--coral)}
-  nav.tabs .tabs-acoes{display:flex;gap:8px;align-items:center;padding:4px 0 4px 14px}
-  nav.tabs .tabs-acoes .btn{padding:5px 11px;font-size:12.5px;border-bottom:0;white-space:nowrap}
-  nav.tabs .tabs-acoes .btn-ghost{background:transparent;color:#d4d4dc;border:1px solid #3a3a46}
-  nav.tabs .tabs-acoes .btn-ghost:hover{border-color:var(--coral2);color:#fff}
-  nav.tabs .tabs-acoes .btn-coral{background:var(--coral);color:#fff;border:1px solid var(--coral)}
-  nav.tabs .tabs-acoes .btn-coral:hover{background:#a92300}
-  @media(max-width:700px){nav.tabs{padding:0 10px}nav.tabs button{padding:11px 12px;font-size:13px}nav.tabs .tabs-acoes{overflow-x:auto;justify-content:flex-start}}
-  @media(max-width:1250px){nav.tabs{flex-wrap:wrap}nav.tabs .tabs-acoes{width:100%;justify-content:flex-end;padding:0 0 8px}}
+  @media(max-width:700px){nav.tabs{padding:0 10px}nav.tabs button{padding:11px 12px;font-size:13px}}
+  @media(max-width:1250px){nav.tabs{flex-wrap:wrap}}
   #tab_termo{background:var(--bg)}
   #termo_frame{display:block;width:100%;border:0;height:calc(100vh - var(--hdr-h))}
   #tab_dps{background:var(--bg)}
@@ -383,7 +394,7 @@
 <script src="moeda-br.js"></script>
 </head>
 <body>
-<script src="topbar-redecon.js?v=20261208b" data-pagina="checklist" data-titulo="Painel de Checklist" data-compacto="1" data-abas="nav.tabs"></script>
+<script src="topbar-redecon.js?v=20261210a" data-pagina="checklist" data-titulo="Painel de Checklist" data-compacto="1" data-abas="nav.tabs"></script>
 
 <script type="module">
   import { requireAuth, userBadgeHTML } from './auth.js';
@@ -405,14 +416,6 @@
   <button data-t="termo" class="hide" onclick="abrirTab('termo')">Termo de Opção</button>
   <button data-t="dps" class="hide" onclick="abrirTab('dps')">DPS</button>
   <button data-t="dcomp" class="hide" onclick="abrirTab('dcomp')">Dados complementares</button>
-  <span id="proc_badge" style="margin-left:auto;align-self:center;color:#f0806c;font-size:13px;font-weight:700;padding-right:4px"></span>
-  <div class="tabs-acoes" id="acoes_chk">
-    <button class="btn btn-ghost" onclick="salvarProcesso()" title="Baixar o processo em .json">💾 Salvar</button>
-    <button class="btn btn-ghost" onclick="document.getElementById('carregar_arq').click()" title="Abrir um processo .json">📂 Carregar</button>
-    <input type="file" id="carregar_arq" accept=".json" style="display:none" onchange="carregarProcesso(this)">
-    <button class="btn btn-ghost" onclick="limparTudo()">Limpar</button>
-    <button class="btn btn-coral" onclick="window.print()">Imprimir / PDF</button>
-  </div>
 </nav>
 <!-- ============================================================ ESTEIRA: passo atual, o que falta e próximo passo -->
 <div id="esteiraBar" class="esteirabar no-print hide"></div>
@@ -421,46 +424,63 @@
   <div class="sec" id="sec_tipo">
     <h2><span class="dot"></span>Tipo de processo — escolha primeiro</h2>
     <div class="body">
-      <div class="chips" id="modo">
-        <span class="chip on" data-v="imovel">🏠 Imóvel</span>
-        <span class="chip" data-v="veiculo">🚗 Veículo</span>
-      </div>
-      <div class="field" id="p_utz_wrap" style="margin-top:12px">
-        <label>Utilização do crédito (pode combinar)</label>
-        <div class="chips" id="p_utz">
-          <span class="chip" data-v="aquisicao">Aquisição</span>
-          <span class="chip" data-v="construcao">Construção</span>
-          <span class="chip" data-v="ampliacao">Ampliação</span>
-          <span class="chip" data-v="reforma">Reforma</span>
-          <span class="chip" data-v="quit_propria">Quitação (própria titularidade)</span>
-          <span class="chip" data-v="quit_terceiro">Quitação de financiamento de terceiro</span>
-          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
-          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+      <div class="tp-topo">
+        <div class="tp-proc"><span class="tp-lbl">Processo</span><span id="proc_badge" class="tp-nome vazio">Nenhum processo aberto</span></div>
+        <div class="tp-acoes" id="acoes_chk">
+          <button class="btn btn-light" onclick="salvarProcesso()" title="Baixar o processo em .json">💾 Salvar</button>
+          <button class="btn btn-light" onclick="document.getElementById('carregar_arq').click()" title="Abrir um processo .json">📂 Carregar</button>
+          <input type="file" id="carregar_arq" accept=".json" style="display:none" onchange="carregarProcesso(this)">
+          <button class="btn btn-light" onclick="limparTudo()">Limpar</button>
+          <button class="btn btn-coral" onclick="window.print()">Imprimir / PDF</button>
         </div>
-        <div class="hint" id="hint_utz"></div>
       </div>
-      <div class="field hide" id="v_cond_wrap" style="margin-top:12px">
-        <label>Utilização do crédito</label>
-        <div class="chips" id="v_utz">
-          <span class="chip on" data-v="aquisicao">Aquisição</span>
-          <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
-          <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
-        </div>
-        <div class="hint" id="v_utz_hint"></div>
-        <div id="v_cond_box" style="margin-top:12px">
-          <label>Condição do veículo</label>
-          <div class="chips" id="v_cond">
-            <span class="chip on" data-v="usado">Seminovo / Usado</span>
-            <span class="chip" data-v="novo">0km / Novo</span>
+      <div class="tp-grade" id="tipoGrid">
+        <div class="tp-col"><span class="tp-lbl">Tipo</span>
+          <div class="chips seg" id="modo">
+            <span class="chip on" data-v="imovel">🏠 Imóvel</span>
+            <span class="chip" data-v="veiculo">🚗 Veículo</span>
           </div>
-          <div class="hint">Define a referência do valor mínimo: usado → saldo devedor · 0km → fundo comum.</div>
+        </div>
+        <div class="tp-col"><span class="tp-lbl">Emitir</span>
+          <div class="chips seg" id="emissao" title="Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.">
+            <span class="chip on" data-v="completo">Processo completo</span>
+            <span class="chip" data-v="avulso">Checklist avulso</span>
+          </div>
+        </div>
+        <div class="field tp-larga" id="p_utz_wrap">
+          <label>Utilização do crédito<span class="tp-nota">pode combinar</span></label>
+          <div class="chips multi" id="p_utz">
+            <span class="chip" data-v="aquisicao">Aquisição</span>
+            <span class="chip" data-v="construcao">Construção</span>
+            <span class="chip" data-v="ampliacao">Ampliação</span>
+            <span class="chip" data-v="reforma">Reforma</span>
+            <span class="chip" data-v="quit_propria">Quitação (própria titularidade)</span>
+            <span class="chip" data-v="quit_terceiro">Quitação de financiamento de terceiro</span>
+            <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+            <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+          </div>
+          <div class="hint" id="hint_utz"></div>
+        </div>
+        <div class="field hide tp-larga" id="v_cond_wrap">
+          <div>
+            <label>Utilização do crédito</label>
+            <div class="chips seg" id="v_utz">
+              <span class="chip on" data-v="aquisicao">Aquisição</span>
+              <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
+              <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+            </div>
+            <div class="hint" id="v_utz_hint"></div>
+          </div>
+          <div id="v_cond_box">
+            <label>Condição do veículo</label>
+            <div class="chips seg" id="v_cond">
+              <span class="chip on" data-v="usado">Seminovo / Usado</span>
+              <span class="chip" data-v="novo">0km / Novo</span>
+            </div>
+            <div class="hint">Define a referência do valor mínimo: usado → saldo devedor · 0km → fundo comum.</div>
+          </div>
         </div>
       </div>
-      <div class="chips" id="emissao" style="margin-top:12px" title="Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.">
-        <span class="chip on" data-v="completo">Processo completo</span>
-        <span class="chip" data-v="avulso">Checklist avulso</span>
-      </div>
-      <div class="hint">Avulso: emite só o checklist de uma parte (consorciado, devedor solidário, anuente, vendedor ou cônjuge) para complementar um processo já em andamento.</div>
     </div>
   </div>
 </div>
@@ -2933,12 +2953,14 @@ function esteiraRender(){
 }
 function abrirTab(t, jaPreparado){
   ABA_ATUAL = t;
-  document.getElementById('tipoBar').classList.toggle('hide', !['pre','neg','perg','chk'].includes(t));
+  document.getElementById('tipoBar').classList.toggle('hide', !['ini','proc','pre','neg','perg','chk'].includes(t));
+  document.getElementById('tipoGrid').classList.toggle('hide', !['pre','neg','perg','chk'].includes(t));   /* nome e botões do processo em todas as abas; as escolhas só onde valem */
   ['ini','proc','pre','neg','perg','chk','termo','dps','dcomp'].forEach(x=>{
     document.getElementById('tab_'+x).classList.toggle('hide', x!==t);
     document.querySelector('nav.tabs button[data-t='+x+']').classList.toggle('on', x===t);
   });
   document.getElementById('acoes_chk').classList.toggle('hide', t==='termo' || t==='dps' || t==='dcomp');
+  try{ const nv=document.querySelector('nav.tabs'), on=nv&&nv.querySelector('button.on'); if(on&&nv.scrollWidth>nv.clientWidth) nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2; }catch(e){}   /* celular: a aba aberta fica à vista */
   if(t==='termo' && !jaPreparado){
     termoMostrarAba();
     const fr = document.getElementById('termo_frame');
@@ -3400,7 +3422,7 @@ function syncMesclar(remoto, local, excl, base){
    Antes de ir para a tela como HTML, sempre passam por aqui. */
 function escHTMLPainel(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escJsAttrPainel(s){ return escHTMLPainel(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
-function procBadge(){ document.getElementById('proc_badge').textContent = PROC_ATUAL ? ('🗂 '+PROC_ATUAL) : ''; }
+function procBadge(){ const b=document.getElementById('proc_badge'); b.textContent = PROC_ATUAL || 'Nenhum processo aberto'; b.classList.toggle('vazio', !PROC_ATUAL); b.title = PROC_ATUAL || ''; }
 function limparFormSilencioso(){
   PERG_CHAVE = '';   /* outro processo: a aba Perguntas é refeita ao abrir */
   document.querySelectorAll('#form input[type=text], #form textarea').forEach(i=>i.value='');
