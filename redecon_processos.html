@@ -239,6 +239,28 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 .pend-item small{display:block;color:var(--text2);font-size:11px;margin-top:2px}
 .pend-form{border-top:1px solid var(--border);padding-top:10px;margin-top:6px}
 .pend-erro{color:var(--red);font-size:12px;margin-top:6px}
+.pill-pend{background:var(--amber-light);color:var(--amber);border:1px solid var(--amber-border)}
+.pcard{border:1px solid var(--amber-border);background:var(--amber-light);border-radius:var(--radius);padding:10px 12px;margin:8px 0}
+.pcard.fechada{border-color:var(--green-border);background:var(--green-light)}
+.pcard-head{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:var(--amber)}
+.pcard.fechada .pcard-head{color:var(--green)}
+.pcard-sub{font-size:11.5px;color:var(--text2);margin:3px 0 6px;line-height:1.45}
+.pcard-it{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;border-top:1px solid var(--border);padding:6px 0;font-size:13px;color:var(--text)}
+.pcard-it .it-txt{min-width:0;overflow-wrap:anywhere;flex:1 1 180px}
+.pcard-it .it-info{font-size:11.5px;color:var(--text2)}
+.pcard-it .it-acao{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pcard-it input[type=text]{width:108px;font-size:12px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit}
+.pcard-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.pe-form{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:10px 12px;margin:8px 0}
+.pe-form .campo-group select,.pe-form .campo-group textarea{font-size:13px;padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);width:100%;font-family:inherit}
+.pe-form .campo-group{margin-bottom:8px}
+.pe-chk{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--text);margin:4px 0 8px}
+.pe-hint{font-size:11.5px;color:var(--text2);line-height:1.45}
+.kb-pend{margin-top:6px;font-size:11px;font-weight:600;color:var(--amber);display:flex;align-items:center;gap:4px}
+.kb-chip.pend{border-color:var(--amber-border);background:var(--amber-light);color:var(--amber)}
+.kb-chip.pend b{color:var(--amber)}
+.rel-pend{font-size:12px;border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
+.rel-pend-it{margin:2px 0 0 10px;color:var(--text2)}
 .credito-wrap{background:var(--amber-light);border:1px solid var(--amber-border);border-radius:var(--radius);padding:1rem 1.125rem;margin-top:10px}
 .liberacao-item{background:#fff;border:1px solid var(--amber-border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px}
 .liberacao-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -626,7 +648,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
       <span class="copied-tag" id="msg-copied">Copiado!</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         <button class="btn btn-secondary btn-sm" onclick="fecharMsgPopup()">Fechar</button>
-        <button class="btn btn-secondary btn-sm" onclick="salvarMsgEtapa()"><i class="ti ti-device-floppy"></i> Salvar nesta etapa</button>
+        <button class="btn btn-secondary btn-sm" id="btn-salvar-msg-etapa" onclick="salvarMsgEtapa()"><i class="ti ti-device-floppy"></i> Salvar nesta etapa</button>
         <button class="btn btn-primary btn-sm" onclick="copiarMsg()"><i class="ti ti-copy"></i> Copiar</button>
         <button class="btn btn-success btn-sm" id="btn-abrir-whatsapp" onclick="abrirWhatsApp()" title="Abre o WhatsApp com o texto pronto; você escolhe o contato"><i class="ti ti-brand-whatsapp"></i> Abrir no WhatsApp</button>
       </div>
@@ -917,7 +939,7 @@ const ALIAS_ETAPAS={
 /* ===== Pendências com as partes (pausa do prazo) — 08/12/2026 =====
    p.pendencias = [{id,marco:'hs'|'ri'|'ri2',inicio,fim,quem,motivo}]. Os dias que caem dentro da janela do marco
    saem do prazo "Com a HS" / "No RI" (prazo efetivo). O prazo bruto continua visível. fim vazio = segue até o fim da janela. */
-const PEND_MARCOS={ri:'No RI',hs:'Com a HS (análise → contrato)',ri2:'No RI — 2º contrato'};
+const PEND_MARCOS={ri:'No RI',hs:'Com a HS (análise → contrato)',ri2:'No RI — 2º contrato',sem:'Só registro (não desconta do prazo)'};
 const PEND_QUEM=['Consorciado','Vendedor','Terceiros (banco, prefeitura, outros)'];
 function pendValida(s){return /^\d{2}\/\d{2}\/\d{4}$/.test(String(s||''))&&!!parseDMY(s)}
 function pendLista(p,marco){return ((p&&p.pendencias)||[]).filter(x=>x&&x.marco===marco&&pendValida(x.inicio))}
@@ -1297,7 +1319,7 @@ function abrirMsg(nome, etapa, msg){
   document.getElementById('msg-popup-text').value=texto;
   document.getElementById('msg-popup').classList.add('open');
 }
-function fecharMsgPopup(){document.getElementById('msg-popup').classList.remove('open')}
+function fecharMsgPopup(){document.getElementById('msg-popup').classList.remove('open');const bs=document.getElementById('btn-salvar-msg-etapa');if(bs)bs.style.display=''}
 function abrirWhatsApp(){
   const texto=document.getElementById('msg-popup-text').value;
   if(!texto.trim()){alert('A mensagem está vazia.');return}
@@ -1951,6 +1973,8 @@ function _limparValor(v,chave){
 function limparProcessos(lista){
   if(Array.isArray(lista)) lista.forEach(p=>{
     _limparValor(p,'');
+    /* pendência com itens: o fim vem sempre dos itens (depois de juntar dois computadores, os dois lados podem ter recebido itens diferentes) */
+    if(p&&Array.isArray(p.pendencias)) p.pendencias.forEach(x=>{ if(x&&Array.isArray(x.itens)&&x.itens.length) pendAtualizarFim(x); });
     // o id vai dentro de onclick="...('id')": só pode ter letra, número, _ e -
     if(p&&p.id!=null&&!/^[0-9A-Za-z_-]+$/.test(String(p.id))) p.id=String(p.id).replace(/[^0-9A-Za-z_-]/g,'')||String(Date.now());
   });
@@ -2037,7 +2061,11 @@ function kbInfo(p){
   const pct=validas.length?Math.round(validas.filter(feita).length/validas.length*100):0;
   const etEnvio=ets.find(e=>e.nome==='Envio p/ análise'||e.nome==='Processo em análise');
   const diasTotal=etEnvio&&etEnvio.dataVal?diasCorridos(etEnvio.dataVal,today()):null;
-  return {p:p,fase:kbFaseDoProcesso(p,idx),etNome:et?et.nome:'Pronto para concluir',bola:bola,dias:dias,nivel:kbNivel(p.tipo,bola,dias),pct:pct,diasTotal:diasTotal};
+  /* pendência aberta com o consorciado ou o vendedor: a bola está com o cliente (o nível de atraso segue a bola original) */
+  const pa=pendAbertas(p);
+  const bolaExib=pa.some(x=>x.quem==='Consorciado'||x.quem==='Vendedor')?'cliente':bola;
+  const pendDias=pa.reduce((m,x)=>Math.max(m,diasCorridos(x.inicio,today())||0),0);
+  return {p:p,fase:kbFaseDoProcesso(p,idx),etNome:et?et.nome:'Pronto para concluir',bola:bolaExib,dias:dias,nivel:kbNivel(p.tipo,bola,dias),pct:pct,diasTotal:diasTotal,pend:pa.length,pendDias:pendDias};
 }
 function kbCardHtml(i){
   const p=i.p,b=KB_BOLA[i.bola];
@@ -2049,6 +2077,7 @@ function kbCardHtml(i){
     +'<div class="kb-nome">'+kbEsc(nomeExibicao(p))+'</div>'
     +'<div class="kb-meta">'+kbEsc(meta)+'</div>'
     +'<div class="kb-etapa">'+kbEsc(i.etNome)+'</div>'
+    +(i.pend?'<div class="kb-pend"><i class="ti ti-player-pause"></i> Pendência aberta · '+(i.pendDias===0?'hoje':i.pendDias+'d')+'</div>':'')
     +'<div class="kb-foot"><span class="kb-bola"><span class="kb-dot" style="background:'+b.cor+'"></span>'+b.rot+'</span><span class="kb-dias '+i.nivel+'">'+diasTxt+'</span></div>'
     +'<div class="kb-bar"><i style="width:'+i.pct+'%"></i></div>'
     +'</div>';
@@ -2067,6 +2096,8 @@ function renderBoard(){
     const c=infos.filter(i=>i.bola===k).length;
     if(c) chips+='<span class="kb-chip"><span class="kb-dot" style="background:'+KB_BOLA[k].cor+'"></span><b>'+c+'</b> '+KB_BOLA[k].chip+'</span>';
   });
+  const nPend=infos.filter(i=>i.pend).length;
+  if(nPend) chips+='<span class="kb-chip pend"><i class="ti ti-player-pause"></i> <b>'+nPend+'</b> com pendência aberta</span>';
   if(nAtraso) chips+='<span class="kb-chip late">⚠ <b>'+nAtraso+'</b> em atraso</span>';
   if(nAtencao) chips+='<span class="kb-chip warn"><b>'+nAtencao+'</b> em atenção</span>';
   const L=KB_LIMITES[_boardTipo]||KB_LIMITES['Imóvel'];
@@ -2362,14 +2393,14 @@ function renderCard(p){
   })();
 }
 
-function abrirDetalhe(id){pSel=processos.find(p=>String(p.id)===String(id));if(!pSel){console.warn('Processo não encontrado:',id);return;}showView('view-relatorio');renderRelatorio()}
+function abrirDetalhe(id){_pendEt=null;pSel=processos.find(p=>String(p.id)===String(id));if(!pSel){console.warn('Processo não encontrado:',id);return;}showView('view-relatorio');renderRelatorio()}
 function renderDetalhe(){
   limparProcessos(processos);
   const p=pSel;
   const etapasHtml=p.etapas.map((et,i)=>{
     const st=statusEtapa(et);
     const isDone=st.cls==='done';
-    const aberta=_etapasAbertas.has(i)||!isDone;
+    const aberta=_etapasAbertas.has(i)||!isDone||pendDaEtapa(p,et.nome).some(pendAberta);
     const resumoData=et.tipo==='unico'?(et.dataVal||''):(et.tipo==='intervalo'?(et.dataInicio?et.dataInicio+(et.dataFim?' → '+et.dataFim:''):''):'');
     const customTagMini=et.custom?`<span style="font-size:10px;color:var(--text3);font-weight:400">personalizada</span>`:'';
     if(!aberta){
@@ -2381,8 +2412,9 @@ function renderDetalhe(){
     const btnBaixo=i<p.etapas.length-1?'<button class="link-btn" onclick="moverEtapa('+i+',1)" title="Mover para baixo"><i class="ti ti-arrow-down" style="font-size:12px"></i></button>':'<span style="width:20px"></span>';
     const toggleBtn=isDone?`<button class="link-btn" onclick="toggleEtapa(${i})" title="Recolher"><i class="ti ti-chevron-up" style="font-size:13px"></i></button>`:'';
     const removeBtn=!p.concluido?'<div style="display:flex;gap:6px;align-items:center">'+toggleBtn+btnCima+btnBaixo+'<button class="link-btn" onclick="editarNomeEtapa('+i+')" title="Editar nome"><i class="ti ti-pencil" style="font-size:12px"></i></button><button class="link-btn link-btn-red" onclick="removerEtapaQualquer('+i+')" title="Excluir etapa"><i class="ti ti-trash" style="font-size:12px"></i></button></div>':toggleBtn;
-    return`<div class="etapa-block ${st.cls}${et.custom?' custom':''}"><div class="etapa-top"><div class="etapa-nome">${et.nome} ${customTag}<span class="status-pill ${st.pill}">${st.label}</span></div>${removeBtn}</div>${renderCampos(et,i)}<div class="resp-row"><label>Responsável:</label><select ${p.concluido?'disabled':''} onchange="pSel.etapas[${i}].responsavel=this.value;salvar()">${['Redecon','Cliente','Administradora','Cartório','Banco/Financeira','Prefeitura','Outro'].map(r=>`<option ${et.responsavel===r?'selected':''}>${r}</option>`).join('')}</select></div>${et.comentarios.length?'<div class="comment-list">'+comsHtml+'</div>':''} ${!p.concluido?`<div class="etapa-acoes">
+    return`<div class="etapa-block ${st.cls}${et.custom?' custom':''}"><div class="etapa-top"><div class="etapa-nome">${et.nome} ${customTag}<span class="status-pill ${st.pill}">${st.label}</span>${pendPillHtml(p,et)}</div>${removeBtn}</div>${renderCampos(et,i)}<div class="resp-row"><label>Responsável:</label><select ${p.concluido?'disabled':''} onchange="pSel.etapas[${i}].responsavel=this.value;salvar()">${['Redecon','Cliente','Administradora','Cartório','Banco/Financeira','Prefeitura','Outro'].map(r=>`<option ${et.responsavel===r?'selected':''}>${r}</option>`).join('')}</select></div>${et.comentarios.length?'<div class="comment-list">'+comsHtml+'</div>':''}${pendEtapaHtml(p,et,i)} ${!p.concluido?`<div class="etapa-acoes">
         <button class="add-comment-btn" onclick="abrirComentario(${i})"><i class="ti ti-message-plus" style="font-size:13px"></i> adicionar comentário</button>
+        <button class="add-comment-btn" onclick="pendEtForm(${i})" title="Registrar o que foi pedido, quando, e acompanhar quando chega"><i class="ti ti-player-pause" style="font-size:13px"></i> registrar pendência</button>
         ${'<button class="msg-btn" onclick="abrirMsgEtapa('+i+')"><i class="ti ti-brand-whatsapp" style="font-size:12px"></i> '+(et.msg?'mensagem':'+ criar mensagem')+'</button>'}
         ${!p.concluido?'<button class="add-comment-btn so-master" onclick="salvarEtapaComoModelo('+i+')" title="Salvar esta etapa (nome + mensagem) como padrão para novos processos"><i class="ti ti-star" style="font-size:12px"></i> salvar como padrão</button>':''}
         ${!p.concluido?'<button class="add-comment-btn so-master" style="color:var(--red)" onclick="removerEtapaDoModelo('+i+')" title="Fazer com que novos processos não nasçam mais com esta etapa"><i class="ti ti-trash" style="font-size:12px"></i> remover dos modelos</button>':''}
@@ -2699,6 +2731,17 @@ function chaveMotivo(m){return m.toLowerCase().normalize('NFD').replace(/[\u0300
 function contarDevolucoes(procs,nomeEtapa){
   const porEtapa={},porMotivo={};let total=0;const procsComDev=new Set();
   procs.forEach(p=>{
+    (p.pendencias||[]).forEach(x=>{
+      if(!x||!x.devolucao) return;
+      total++;procsComDev.add(p.id);
+      const nomeE=nomeEtapa?nomeEtapa(x.etapa||'(sem etapa)'):(x.etapa||'(sem etapa)');
+      porEtapa[nomeE]=(porEtapa[nomeE]||0)+1;
+      const mot=String(x.devolucaoMotivo||'').trim().replace(/[.;,\s]+$/,'')||'(sem motivo informado)';
+      const k=chaveMotivo(mot);
+      if(!porMotivo[k]) porMotivo[k]={motivo:mot,n:0,etapas:{}};
+      porMotivo[k].n++;
+      porMotivo[k].etapas[nomeE]=(porMotivo[k].etapas[nomeE]||0)+1;
+    });
     (p.etapas||[]).forEach(et=>{
       (et.comentarios||[]).forEach(c=>{
         if(!ehDevolucao(c)) return;
@@ -2716,6 +2759,40 @@ function contarDevolucoes(procs,nomeEtapa){
   return{total,processos:procsComDev.size,
     etapas:Object.entries(porEtapa).map(([nome,n])=>({nome,n})).sort((a,b)=>b.n-a.n||a.nome.localeCompare(b.nome)),
     motivos:Object.values(porMotivo).sort((a,b)=>b.n-a.n||a.motivo.localeCompare(b.motivo))};
+}
+/* ===================== TEMPO DE RESPOSTA ÀS PENDÊNCIAS (10/12/2026) =====================
+   Dias corridos do pedido até o recebimento: por item (pendências novas) ou por pendência resolvida (registros antigos, sem itens).
+   Sem nome de cliente. */
+function respostasPend(procs,nomeEtapa){
+  const porQuem={},porEtapa={};let abertos=0,maisAntigo=0,regs=0;
+  const add=(m,k,d)=>{const o=m[k]||(m[k]={n:0,t:0,max:0});o.n++;o.t+=d;if(d>o.max)o.max=d;regs++};
+  const nomes={consorciado:'Consorciado',vendedor:'Vendedor',terceiros:'Terceiros'};
+  procs.forEach(p=>(p.pendencias||[]).forEach(x=>{
+    if(!x||!pendValida(x.inicio)) return;
+    const q=nomes[pendQuemCurto(x.quem)];
+    const en=x.etapa?(nomeEtapa?nomeEtapa(x.etapa):x.etapa):null;
+    const its=pendItens(x),ds=[];
+    const aberto=()=>{if(p.concluido||p.cancelado) return;abertos++;const d=diasCorridos(x.inicio,today());if(d!==null&&d>maisAntigo)maisAntigo=d};
+    if(its.length) its.forEach(it=>{if(pendValida(it.recebido)){const d=diasCorridos(x.inicio,it.recebido);if(d!==null)ds.push(d)}else aberto()});
+    else if(pendValida(x.fim)){const d=diasCorridos(x.inicio,x.fim);if(d!==null)ds.push(d)}
+    else aberto();
+    ds.forEach(d=>{add(porQuem,q,d);if(en) add(porEtapa,en,d)});
+  }));
+  const lista=m=>Object.keys(m).map(k=>({nome:k,n:m[k].n,media:Math.round(m[k].t/m[k].n),max:m[k].max})).sort((a,b)=>b.media-a.media||a.nome.localeCompare(b.nome));
+  return {quem:lista(porQuem),etapas:lista(porEtapa),abertos:abertos,maisAntigo:maisAntigo,total:regs};
+}
+function htmlRespostas(procs,nomeEtapa,anoLabel){
+  const r=respostasPend(procs,nomeEtapa);
+  const cab='<div class="estat-section"><div class="estat-section-head"><i class="ti ti-hourglass"></i> Tempo de resposta às pendências — '+kbEsc(anoLabel)+(r.total?' · '+r.total:'')+'</div><div class="estat-body">';
+  if(!r.total&&!r.abertos) return cab+'<div class="estat-note" style="text-align:left;margin:0">Nenhuma pendência registrada no período. Na etapa, use <b>registrar pendência</b> quando a HS, o cartório ou outro pedir algo: o tempo até chegar entra aqui.</div></div></div>';
+  const linhas=a=>{
+    if(!a.length) return '<div class="estat-note" style="text-align:left;margin:0">Ainda sem item recebido.</div>';
+    const max=a[0].media||1;
+    return a.map(e=>'<div class="devol-linha"><span class="devol-nome">'+kbEsc(e.nome)+'</span><span class="devol-qtd">'+e.media+' d</span></div><div class="devol-sub">média de '+e.n+(e.n===1?' resposta':' respostas')+' · maior '+e.max+' d</div><div class="devol-barra"><div style="width:'+Math.max(4,Math.round(e.media/max*100))+'%;background:var(--chart-blue)"></div></div>').join('');
+  };
+  return cab+'<div class="devol-grid"><div><div class="devol-tit">Por quem estava com o pedido</div>'+linhas(r.quem)+'</div><div><div class="devol-tit">Por etapa</div>'+linhas(r.etapas)+'</div></div>'
+    +'<div class="estat-note" style="text-align:left">Média em dias corridos, do pedido até o recebimento de cada item.'
+    +(r.abertos?' Ainda aguardando: '+r.abertos+(r.abertos===1?' item':' itens')+' (o mais antigo há '+r.maisAntigo+' d).':'')+' Sem nome de cliente.</div></div></div>';
 }
 function htmlDevolucoes(procs,nomeEtapa,anoLabel){
   const d=contarDevolucoes(procs,nomeEtapa);
@@ -2859,10 +2936,10 @@ function renderEstatisticas(){
       +'<div class="estat-card" style="text-align:left;border-color:var(--green-border);background:var(--green-light)"><div class="estat-card-label" style="color:var(--green)">Total geral</div><div class="estat-card-val green" style="font-size:18px">'+estFmtR(totalGeral)+'</div><div class="estat-card-sub" style="margin:4px 0 0">'+plural(nCred,'processo','processos')+' · média '+ticket(totalGeral,nCred)+'</div></div></div>'
       +'<div class="estat-note">Apenas processos concluídos, abertos no período, com crédito liberado preenchido</div>'
       +'<div class="estat-note" style="margin-top:2px">Construção/Reforma/Ampliação com liberação parcial só entram quando forem concluídos</div></div></div>'
-    +htmlDevolucoes(doPeriodo,nomeCanonico,anoLabel)+gargHtml+alertasHtml+canceladosHtml;
+    +htmlDevolucoes(doPeriodo,nomeCanonico,anoLabel)+htmlRespostas(doPeriodo,nomeCanonico,anoLabel)+gargHtml+alertasHtml+canceladosHtml;
   estTipInit();
 }
-function abrirEtapas(){_etapasAbertas=new Set();showView('view-detalhe');renderDetalhe()}
+function abrirEtapas(){_pendEt=null;_etapasAbertas=new Set();showView('view-detalhe');renderDetalhe()}
 function toggleEtapa(i){if(_etapasAbertas.has(i))_etapasAbertas.delete(i);else _etapasAbertas.add(i);renderDetalhe()}
 function toggleTodasEtapas(){
   if(_etapasAbertas.size>0){_etapasAbertas=new Set();}
@@ -2928,11 +3005,221 @@ function renderCampos(et,idx){
     </div>${diasHtml}${btnRemFim}`;
   }
 }
+/* ===== Pendência dentro da etapa — 10/12/2026 =====
+   Estende p.pendencias (o mesmo registro do rodapé; nada duplicado): etapa (nome), hora, pediuPor, devolucao, devolucaoMotivo
+   e itens:[{id,texto,recebido}]. fim vazio = aberta. Quando todos os itens têm data de recebimento, fim = a data mais recente.
+   marco 'sem' = só registro (não entra em nenhum cálculo de prazo). Registros antigos (sem etapa e sem itens) continuam iguais. */
+const PEND_PEDIU=['HS','Redecon','Cartório','Banco/Financeira','Outro'];
+let _pendEt=null;   /* formulário aberto dentro de uma etapa: {idx,id} */
+function pidSeg(s){return String(s==null?'':s).replace(/[^0-9A-Za-z_-]/g,'')}
+function pendNovoId(pref){return pref+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function pendAberta(x){return !!x&&pendValida(x.inicio)&&!pendValida(x.fim)}
+function pendAbertas(p){return ((p&&p.pendencias)||[]).filter(pendAberta)}
+function pendDaEtapa(p,nome){return ((p&&p.pendencias)||[]).filter(x=>x&&x.etapa&&x.etapa===nome)}
+function pendPorId(pid){return ((pSel&&pSel.pendencias)||[]).find(x=>x&&pidSeg(x.id)===pid)}
+function pendQuemCurto(q){return /^Terceiros/.test(q||'')?'terceiros':(q==='Vendedor'?'vendedor':'consorciado')}
+function pendPlural(n){return n+(n===1?' dia':' dias')}
+function pendDiasDe(x,ate){return pendValida(x.inicio)&&pendValida(ate)?diasCorridos(x.inicio,ate):null}
+function pendItens(x){return Array.isArray(x&&x.itens)?x.itens:[]}
+/* onde o prazo para, pela etapa: imóvel entre o envio à análise e o início do contrato = HS; etapa do RI = RI; o resto só registra */
+function pendMarcoPadrao(p,nome){
+  if(!p||p.tipo!=='Imóvel') return 'sem';
+  const ets=p.etapas||[],i=ets.findIndex(e=>e.nome===nome);
+  if(i<0) return 'sem';
+  if(ALIAS_ETAPAS.ri.indexOf(nome)>=0) return 'ri';
+  const iEnv=ets.findIndex(e=>e.nome==='Envio p/ análise'||e.nome==='Processo em análise');
+  const iCont=ets.findIndex(e=>ALIAS_ETAPAS.contrato.indexOf(e.nome)>=0);
+  if(iEnv>=0&&i>=iEnv&&(iCont<0||i<iCont)) return 'hs';
+  return 'sem';
+}
+function pendAtualizarFim(x){
+  const its=pendItens(x);
+  if(!its.length) return;
+  if(its.every(it=>pendValida(it.recebido))){
+    let best=null;
+    its.forEach(it=>{const d=parseDMY(it.recebido);if(d&&(!best||d>best.d))best={d:d,s:it.recebido}});
+    x.fim=best?best.s:'';
+  } else x.fim='';
+}
+function pendAbrirEtapa(x){
+  if(!pSel||!x||!x.etapa) return;
+  const i=pSel.etapas.findIndex(e=>e.nome===x.etapa);
+  if(i>=0) _etapasAbertas.add(i);
+}
+function pendPillHtml(p,et){
+  const ab=pendDaEtapa(p,et.nome).filter(pendAberta);
+  if(!ab.length) return '';
+  const q=pendQuemCurto(ab[0].quem);
+  return '<span class="status-pill pill-pend" title="Pendência aberta nesta etapa">Aguardando '+q+'</span>';
+}
+function pendCardHtml(p,x,idx){
+  const aberta=pendAberta(x),its=pendItens(x),bloq=!!p.concluido,pid=pidSeg(x.id);
+  const refAberta=(p.concluido||p.cancelado)?(pendValida(p.dataConclusao)?p.dataConclusao:(pendValida(p.dataCancelamento)?p.dataCancelamento:today())):today();
+  const dias=pendDiasDe(x,aberta?refAberta:x.fim);
+  const quem=pendQuemCurto(x.quem);
+  const recebidos=its.filter(it=>pendValida(it.recebido)).length;
+  const cab=aberta
+    ?'<span><i class="ti ti-player-pause" style="font-size:14px;vertical-align:-2px"></i> Pendência com '+(quem==='terceiros'?'terceiros':'o '+quem)+(dias!==null?' · aberta há '+pendPlural(dias):'')+'</span>'
+    :'<span><i class="ti ti-circle-check" style="font-size:14px;vertical-align:-2px"></i> Pendência resolvida'+(dias!==null?' · levou '+pendPlural(dias):'')+'</span>';
+  const tagDev=x.devolucao?'<span class="tag-devol" title="Conta no quadro de devoluções das Estatísticas">Devolução</span>':'';
+  const sub=(x.pediuPor?'Pedido por '+kbEsc(x.pediuPor)+' em ':'Pedido em ')+kbEsc(x.inicio)+(x.hora?' às '+kbEsc(x.hora):'')
+    +(its.length>1?' · '+recebidos+' de '+its.length+' itens recebidos':'')
+    +(x.marco&&x.marco!=='sem'&&PEND_MARCOS[x.marco]?' · prazo “'+kbEsc(PEND_MARCOS[x.marco])+'” pausado':'')
+    +(x.devolucao&&x.devolucaoMotivo?' · devolução: '+kbEsc(x.devolucaoMotivo):'');
+  const linhas=its.map(it=>{
+    const iid=pidSeg(it.id);
+    if(pendValida(it.recebido)){
+      const d=pendDiasDe(x,it.recebido);
+      return '<div class="pcard-it"><span class="it-txt"><i class="ti ti-circle-check" style="color:var(--green);font-size:15px;vertical-align:-3px;margin-right:5px"></i>'+kbEsc(it.texto)+'</span><span class="it-acao"><span class="it-info">recebido '+kbEsc(it.recebido)+(d!==null?' · '+pendPlural(d):'')+'</span>'
+        +(bloq?'':'<button class="link-btn" onclick="pendItemDesfazer(\''+pid+'\',\''+iid+'\')">desfazer</button>')+'</span></div>';
+    }
+    return '<div class="pcard-it"><span class="it-txt"><i class="ti ti-clock" style="color:var(--amber);font-size:15px;vertical-align:-3px;margin-right:5px"></i>'+kbEsc(it.texto)+'</span><span class="it-acao"><span class="it-info">aguardando'+(dias!==null?' há '+pendPlural(dias):'')+'</span>'
+      +(bloq?'':'<input type="text" id="pi-'+iid+'" placeholder="DD/MM/AAAA" title="Data do recebimento (vazio = hoje)" maxlength="10"><button class="add-comment-btn" onclick="pendItemReceber(\''+pid+'\',\''+iid+'\')"><i class="ti ti-check" style="font-size:12px"></i> Recebido</button>')+'</span></div>';
+  }).join('');
+  const abertos=its.length-recebidos;
+  const acoes=bloq?'':'<div class="pcard-acoes">'
+    +(aberta&&abertos>0&&quem!=='terceiros'?'<button class="add-comment-btn" onclick="pendCobrar(\''+pid+'\')" title="Abre a mensagem de cobrança pronta"><i class="ti ti-brand-whatsapp" style="font-size:12px"></i> cobrar no WhatsApp</button>':'')
+    +(abertos>1?'<button class="add-comment-btn" onclick="pendReceberTudo(\''+pid+'\')"><i class="ti ti-checks" style="font-size:12px"></i> tudo recebido hoje</button>':'')
+    +'<button class="link-btn" onclick="pendEtForm('+idx+',\''+pid+'\')"><i class="ti ti-edit" style="font-size:11px"></i> editar</button>'
+    +'<button class="link-btn link-btn-red" onclick="pendRemover(\''+pid+'\')"><i class="ti ti-x" style="font-size:11px"></i> remover</button></div>';
+  return '<div class="pcard'+(aberta?'':' fechada')+'"><div class="pcard-head">'+cab+tagDev+'</div><div class="pcard-sub">'+sub+'</div>'+linhas+acoes+'</div>';
+}
+function pendFormEtapaHtml(p,et,idx,x){
+  const ed=!!x;
+  const marcoDef=ed?(x.marco||'sem'):pendMarcoPadrao(p,et.nome);
+  const optsMarco=Object.keys(PEND_MARCOS).map(k=>'<option value="'+k+'"'+(k===marcoDef?' selected':'')+'>'+kbEsc(PEND_MARCOS[k])+'</option>').join('');
+  const optsQuem=PEND_QUEM.map(o=>'<option'+(ed&&x.quem===o?' selected':'')+'>'+kbEsc(o)+'</option>').join('');
+  const optsPediu=PEND_PEDIU.map(o=>'<option'+((ed?x.pediuPor:'HS')===o?' selected':'')+'>'+kbEsc(o)+'</option>').join('');
+  const itensTxt=ed?pendItens(x).map(it=>it.texto).join('\n'):'';
+  return '<div class="pe-form"><div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">'+(ed?'Editar pendência':'Registrar pendência')+' — '+kbEsc(et.nome)+'</div>'
+    +'<div class="campos-grid campos-2">'
+    +'<div class="campo-group"><label>Data do pedido</label><input type="text" id="pe-ini" value="'+kbEsc(ed?x.inicio:today())+'" placeholder="DD/MM/AAAA" maxlength="10"></div>'
+    +'<div class="campo-group"><label>Horário (opcional)</label><input type="text" id="pe-hora" value="'+kbEsc(ed?(x.hora||''):getHoraAgora())+'" placeholder="HH:MM" maxlength="5"></div>'
+    +'<div class="campo-group"><label>Quem pediu</label><select id="pe-pediu">'+optsPediu+'</select></div>'
+    +'<div class="campo-group"><label>Com quem está agora</label><select id="pe-quem">'+optsQuem+'</select></div></div>'
+    +'<div class="campo-group"><label>O que foi pedido (um item por linha, sem nome de cliente)</label><textarea id="pe-itens" rows="3" placeholder="Negativa federal — sócio A&#10;Negativa federal — sócio B&#10;Termo de opção assinado novamente">'+kbEsc(itensTxt)+'</textarea></div>'
+    +(p.tipo==='Imóvel'?'<div class="campo-group"><label>Prazo</label><select id="pe-marco">'+optsMarco+'</select><div class="pe-hint">Os dias de espera saem do prazo escolhido; o prazo bruto continua visível. “Só registro” não desconta nada.</div></div>':'')
+    +'<label class="pe-chk"><input type="checkbox" id="pe-devol"'+(ed&&x.devolucao?' checked':'')+' onchange="document.getElementById(\'pe-devmot-wrap\').style.display=this.checked?\'flex\':\'none\'"> Foi devolução (reenvio de algo já entregue). Entra no quadro de devoluções (não precisa comentar também)</label>'
+    +'<div class="campo-group" id="pe-devmot-wrap" style="display:'+(ed&&x.devolucao?'flex':'none')+'"><label>Motivo da devolução (curto)</label><input type="text" id="pe-devmot" value="'+kbEsc(ed?(x.devolucaoMotivo||''):'')+'" placeholder="Ex.: grupo incorreto no termo de opção"></div>'
+    +'<div id="pe-erro" class="pend-erro"></div>'
+    +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-success btn-sm" onclick="pendEtSalvar()"><i class="ti ti-check"></i> Salvar pendência</button><button class="btn btn-secondary btn-sm" onclick="pendEtForm(null)">Cancelar</button></div></div>';
+}
+function pendEtapaHtml(p,et,idx){
+  const lista=pendDaEtapa(p,et.nome).slice().sort((a,b)=>(pendAberta(b)?1:0)-(pendAberta(a)?1:0));
+  const editId=_pendEt&&_pendEt.idx===idx?_pendEt.id:undefined;
+  const formAberto=_pendEt&&_pendEt.idx===idx&&!p.concluido;
+  let h=lista.map(x=>(formAberto&&editId&&pidSeg(x.id)===editId)?pendFormEtapaHtml(p,et,idx,x):pendCardHtml(p,x,idx)).join('');
+  if(formAberto&&!editId) h+=pendFormEtapaHtml(p,et,idx,null);
+  return h;
+}
+function pendEtForm(idx,id){
+  _pendEt=(idx===null||idx===undefined)?null:{idx:idx,id:id||null};
+  if(_pendEt) _etapasAbertas.add(idx);
+  renderDetalhe();
+}
+function pendEtSalvar(){
+  if(!_pendEt||!pSel) return;
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  const erro=m=>{const e=document.getElementById('pe-erro');if(e)e.textContent=m};
+  const et=pSel.etapas[_pendEt.idx];
+  if(!et) return;
+  const ini=v('pe-ini').trim(),hora=v('pe-hora').trim();
+  if(!pendValida(ini)) return erro('Data do pedido inválida. Use DD/MM/AAAA.');
+  if(diasCorridos(ini,today())===null) return erro('A data do pedido não pode ser futura.');
+  if(hora&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return erro('Horário inválido. Use HH:MM ou deixe vazio.');
+  const linhas=v('pe-itens').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+  if(!linhas.length) return erro('Escreva o que foi pedido: é o motivo que justifica a espera.');
+  if(linhas.length>12) return erro('No máximo 12 itens por pendência. Separe em duas.');
+  if(linhas.some(t=>t.length>160)) return erro('Cada item pode ter até 160 caracteres.');
+  const devol=!!(document.getElementById('pe-devol')||{}).checked;
+  const devMot=v('pe-devmot').trim();
+  if(devol&&!devMot) return erro('Escreva o motivo curto da devolução (sem nome de cliente).');
+  const marco=pSel.tipo==='Imóvel'?(v('pe-marco')||'sem'):'sem';
+  if(!PEND_MARCOS[marco]) return erro('Prazo inválido.');
+  const pediu=v('pe-pediu')||'HS',quem=v('pe-quem')||PEND_QUEM[0];
+  if(!Array.isArray(pSel.pendencias)) pSel.pendencias=[];
+  let x=_pendEt.id?pendPorId(_pendEt.id):null;
+  const antigos=x?pendItens(x):[];
+  const usados=new Set();
+  const itens=linhas.map((t,k)=>{
+    const igual=antigos.find(a=>!usados.has(a.id)&&kbNorm(a.texto)===kbNorm(t));
+    if(igual) usados.add(igual.id);
+    return {id:igual?igual.id:pendNovoId('it'+k),texto:t,recebido:igual?(igual.recebido||''):''};
+  });
+  const perdidos=antigos.filter(a=>pendValida(a.recebido)&&!usados.has(a.id));
+  if(perdidos.length&&!confirm('Estes itens já têm data de recebimento e vão perder essa data (texto mudou ou o item saiu):\n\n'+perdidos.map(a=>'• '+a.texto+' ('+a.recebido+')').join('\n')+'\n\nContinuar?')) return;
+  if(itens.some(it=>pendValida(it.recebido)&&diasCorridos(ini,it.recebido)===null)) return erro('Há item recebido antes da nova data do pedido. Ajuste a data.');
+  const dados={marco:marco,inicio:ini,hora:hora,quem:quem,pediuPor:pediu,etapa:et.nome,devolucao:devol,devolucaoMotivo:devol?devMot:'',motivo:linhas.join(' + ').slice(0,200),itens:itens};
+  if(x){ Object.assign(x,dados); }
+  else { x=Object.assign({id:pendNovoId('pd'),fim:''},dados); pSel.pendencias.push(x); }
+  pendAtualizarFim(x);
+  _pendEt=null;
+  pendSincronizar();
+}
+function pendItemReceber(pid,iid){
+  const x=pendPorId(pid);
+  const it=x&&pendItens(x).find(i=>pidSeg(i.id)===iid);
+  if(!it) return;
+  const el=document.getElementById('pi-'+iid);
+  const d=((el&&el.value)||'').trim()||today();
+  if(!pendValida(d)){alert('Data inválida. Use DD/MM/AAAA.');return}
+  if(diasCorridos(x.inicio,d)===null){alert('A data de recebimento não pode ser antes do pedido ('+x.inicio+').');return}
+  if(diasCorridos(d,today())===null){alert('A data de recebimento não pode ser futura.');return}
+  it.recebido=d;
+  pendAtualizarFim(x);pendAbrirEtapa(x);pendSincronizar();
+}
+function pendReceberTudo(pid){
+  const x=pendPorId(pid);
+  if(!x) return;
+  const hoje=today();
+  if(diasCorridos(x.inicio,hoje)===null){alert('A data do pedido está depois de hoje. Edite a pendência.');return}
+  pendItens(x).forEach(it=>{if(!pendValida(it.recebido)) it.recebido=hoje});
+  pendAtualizarFim(x);pendAbrirEtapa(x);pendSincronizar();
+}
+function pendItemDesfazer(pid,iid){
+  const x=pendPorId(pid);
+  const it=x&&pendItens(x).find(i=>pidSeg(i.id)===iid);
+  if(!it) return;
+  it.recebido='';
+  pendAtualizarFim(x);pendAbrirEtapa(x);pendSincronizar();
+}
+function pendCobrar(pid){
+  const x=pendPorId(pid);
+  if(!x||!pSel) return;
+  const abertos=pendItens(x).filter(it=>!pendValida(it.recebido));
+  if(!abertos.length) return;
+  const quemPediu={'HS':'A HS solicitou','Cartório':'O cartório solicitou','Banco/Financeira':'O banco solicitou'}[x.pediuPor]||'Solicitamos';
+  const msg='[Saudação], [Nome]! Tudo bem?\n\n'+quemPediu+' em '+x.inicio+' o envio de:\n'+abertos.map(it=>'• '+it.texto).join('\n')
+    +'\n\nAinda não recebemos. Assim que nos enviar, damos continuidade ao processo. 📋\n\nSe tiver qualquer dificuldade para conseguir, é só nos chamar!';
+  const ta=document.getElementById('msg-popup-text');
+  delete ta.dataset.etapaIdx;delete ta.dataset.varianteIdx;
+  const ab=document.getElementById('msg-popup-abas');ab.innerHTML='';ab.style.display='none';
+  document.getElementById('msg-popup-title').textContent='Cobrança — '+(x.etapa||'pendência');
+  ta.value=_preencherMsg(msg,String(pSel.nome||'').split(' ')[0]);ta.placeholder='';
+  const bs=document.getElementById('btn-salvar-msg-etapa');if(bs) bs.style.display='none';
+  document.getElementById('msg-popup').classList.add('open');
+}
+/* linhas da pendência na etapa do relatório (texto simples) */
+function pendRelEtapa(p,et,ref){
+  const lista=pendDaEtapa(p,et.nome);
+  if(!lista.length) return '';
+  return lista.map(x=>{
+    const aberta=pendAberta(x),dias=pendDiasDe(x,aberta?ref:x.fim);
+    const its=pendItens(x);
+    const cab='Pendência · pedido'+(x.pediuPor?' por '+kbEsc(x.pediuPor):'')+' em '+kbEsc(x.inicio)+(x.hora?' às '+kbEsc(x.hora):'')+' · com '+(pendQuemCurto(x.quem)==='terceiros'?'terceiros':'o '+pendQuemCurto(x.quem))
+      +(aberta?' · aberta'+(dias!==null?' há '+pendPlural(dias):''):' · resolvida'+(dias!==null?' em '+pendPlural(dias):''));
+    const itens=its.length?its.map(it=>{
+      const d=pendValida(it.recebido)?pendDiasDe(x,it.recebido):null;
+      return '<div class="rel-pend-it">'+(pendValida(it.recebido)?'✓ ':'• ')+kbEsc(it.texto)+' — '+(pendValida(it.recebido)?'recebido '+kbEsc(it.recebido)+(d!==null?' ('+pendPlural(d)+')':''):'aguardando')+'</div>';
+    }).join(''):'<div class="rel-pend-it">'+kbEsc(x.motivo||'')+'</div>';
+    return '<div class="rel-pend"><div class="rel-comment-meta">'+cab+(x.devolucao?' · devolução'+(x.devolucaoMotivo?': '+kbEsc(x.devolucaoMotivo):''):'')+'</div>'+itens+'</div>';
+  }).join('');
+}
 let _pendForm=false;
 function renderPendencias(p){
   const lista=(p.pendencias||[]).map(x=>{
     const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:today()):null;
-    return'<div class="pend-item"><div><b>'+(PEND_MARCOS[x.marco]||'—')+'</b> · '+kbEsc(x.quem||'')+'<small>'+kbEsc(x.inicio||'')+' → '+(x.fim?kbEsc(x.fim):'em aberto')+(d!==null?' · '+d+' dias':'')+' · '+kbEsc(x.motivo||'')+'</small></div>'
+    return'<div class="pend-item"><div><b>'+(PEND_MARCOS[x.marco]||'—')+'</b> · '+kbEsc(x.quem||'')+'<small>'+kbEsc(x.inicio||'')+' → '+(x.fim?kbEsc(x.fim):'em aberto')+(d!==null?' · '+d+' dias':'')+' · '+kbEsc(x.motivo||'')+(x.etapa?' · etapa: '+kbEsc(x.etapa):'')+'</small></div>'
       +'<button class="link-btn link-btn-red" title="Remover pendência" onclick="pendRemover(\''+kbEsc(x.id)+'\')"><i class="ti ti-x" style="font-size:12px"></i></button></div>';
   }).join('');
   const opt=(arr)=>arr.map(o=>'<option>'+kbEsc(o)+'</option>').join('');
@@ -2968,7 +3255,11 @@ function pendSalvar(){
   _pendForm=false;pendSincronizar();
 }
 function pendRemover(id){
-  if(!confirm('Remover esta pendência? O prazo volta a contar esses dias.'))return;
+  const alvo=(pSel.pendencias||[]).find(x=>x.id===id);
+  const desconta=!!(alvo&&alvo.marco&&alvo.marco!=='sem');
+  if(!confirm('Remover esta pendência?'+(desconta?' O prazo volta a contar esses dias.':'')+(alvo&&alvo.itens&&alvo.itens.length?' As datas de recebimento dos itens também somem.':'')))return;
+  if(alvo) pendAbrirEtapa(alvo);
+  if(_pendEt) _pendEt=null;
   pSel.pendencias=(pSel.pendencias||[]).filter(x=>x.id!==id);pendSincronizar();
 }
 function ativarFim(idx){pSel.etapas[idx].temFim=true;pSel.etapas[idx].dataInicio=pSel.etapas[idx].dataVal||'';salvar();renderDetalhe();}
@@ -3020,6 +3311,7 @@ function removerAlerta(idx){
   salvar();renderDetalhe();
 }
 function moverEtapa(idx, dir){
+  _pendEt=null;
   const etapas = pSel.etapas;
   const novoIdx = idx + dir;
   if(novoIdx < 0 || novoIdx >= etapas.length) return;
@@ -3032,7 +3324,10 @@ function moverEtapa(idx, dir){
 function removerEtapaQualquer(idx){
   const et=pSel.etapas[idx];
   const nome=et.nome;
-  if(!confirm('Excluir a etapa "'+nome+'"? Esta ação não pode ser desfeita.'))return;
+  const nPendEt=pendDaEtapa(pSel,nome).length;
+  if(!confirm('Excluir a etapa "'+nome+'"? Esta ação não pode ser desfeita.'+(nPendEt?'\n\nAs '+nPendEt+' pendência(s) registrada(s) nesta etapa também serão removidas.':'')))return;
+  if(nPendEt) pSel.pendencias=(pSel.pendencias||[]).filter(x=>!(x&&x.etapa===nome));
+  _pendEt=null;
   const snap = {nome:et.nome, tipo:et.tipo, msg:et.msg, msgVariantes:et.msgVariantes};
   pSel.etapas.splice(idx,1);
   _etapasAbertas = new Set(); // índices mudaram, evita abrir a etapa errada
@@ -3048,7 +3343,9 @@ function editarNomeEtapa(idx){
   if(novoNome===null) return;
   const nome=novoNome.trim();
   if(!nome){alert('O nome não pode estar vazio.');return;}
+  const nomeAntigo=pSel.etapas[idx].nome;
   pSel.etapas[idx].nome=nome;
+  (pSel.pendencias||[]).forEach(x=>{if(x&&x.etapa===nomeAntigo)x.etapa=nome});
   salvar();renderDetalhe();
 }
 function confirmarConclusao(){if(!confirm('Confirma a conclusão?'))return;pSel.concluido=true;pSel.dataConclusao=today();salvar();renderDetalhe()}
@@ -3277,7 +3574,8 @@ function renderRelatorio(){
     const sub=porIda?(Math.max.apply(null,idas)<=max?`<div class="rel-metric-sub ok">Dentro do prazo (cada ida até ${max}d)</div>`:`<div class="rel-metric-sub alert">Acima do prazo (alguma ida passou de ${max}d)</div>`):marcoSub(ef,max);
     return`<div class="rel-metric"><div class="rel-metric-label">${label}</div><div class="rel-metric-val">${ef}<small> dias</small></div>${sub}${pend>0?`<div class="rel-metric-sub info">Bruto ${bruto} d · ${pend} d com as partes${porIda?' · '+idas.length+' idas: '+idas.join(' d + ')+' d':''}</div>`:''}</div>`;
   }
-  const pendRelHtml=(p.tipo==='Imóvel'&&(p.pendencias||[]).length)?`<div class="section-head">Pendências com as partes</div><div style="margin-bottom:1.25rem">${p.pendencias.map(x=>{const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:(refFinal||today())):null;return`<div class="pend-item"><div><b>${PEND_MARCOS[x.marco]||'—'}</b> · ${kbEsc(x.quem||'')}<small>${kbEsc(x.inicio||'')} → ${x.fim?kbEsc(x.fim):'em aberto'}${d!==null?' · '+d+' dias':''} · ${kbEsc(x.motivo||'')}</small></div></div>`}).join('')}</div>`:'';
+  const pendSemEtapa=(p.pendencias||[]).filter(x=>x&&!x.etapa);
+  const pendRelHtml=(p.tipo==='Imóvel'&&pendSemEtapa.length)?`<div class="section-head">Pendências com as partes</div><div style="margin-bottom:1.25rem">${pendSemEtapa.map(x=>{const d=pendValida(x.inicio)?diasCorridos(x.inicio,pendValida(x.fim)?x.fim:(refFinal||today())):null;return`<div class="pend-item"><div><b>${PEND_MARCOS[x.marco]||'—'}</b> · ${kbEsc(x.quem||'')}<small>${kbEsc(x.inicio||'')} → ${x.fim?kbEsc(x.fim):'em aberto'}${d!==null?' · '+d+' dias':''} · ${kbEsc(x.motivo||'')}${x.etapa?' · etapa: '+kbEsc(x.etapa):''}</small></div></div>`}).join('')}</div>`:'';
   const marcosGrid=p.tipo==='Imóvel'
     ?`<div class="rel-metric-grid">${marcoCard('Com a HS (até 35 dias)',prazoHS,pendHS,35)}${marcoCard('No RI (até 30 dias)',prazoRI,pendRI,30,idasRI)}${prazoRI2!==null?marcoCard('No RI — 2º contrato (até 30 dias)',prazoRI2,pendRI2,30,idasRI2):``}${outrasBox}</div>`
     :(prazoHS!==null?`<div class="rel-metric-grid"><div class="rel-metric"><div class="rel-metric-label">Com a HS</div><div class="rel-metric-val">${prazoHS}<small> dias</small></div><div class="rel-metric-sub info">Análise, vistoria, aprovação e gravame</div></div>${outrasBoxV}</div>`:'');
@@ -3318,7 +3616,8 @@ function renderRelatorio(){
     const done=et.tipo==='unico'?!!et.dataVal:(!!et.dataInicio&&!!et.dataFim);
     if(et.tipo==='unico'&&et.dataVal)dataInfo=et.dataVal;
     else if(et.tipo==='intervalo'&&et.dataInicio){const d=diasUteis(et.dataInicio,et.dataFim||today());dataInfo=et.dataInicio+(et.dataFim?' → '+et.dataFim+' ('+d+' dias úteis)':' → em andamento')}
-    if(!dataInfo&&!et.comentarios.length)return'';
+    const pendRelEt=pendRelEtapa(p,et,refFinal||today());
+    if(!dataInfo&&!et.comentarios.length&&!pendRelEt)return'';
     const dataConc=et.tipo==='unico'?et.dataVal:et.dataFim;
     const alertaRelHtml=et.alerta?('<div class="'+(et.alerta.tipo==='neg'?'alerta-neg':'alerta-pos')+'" style="margin-top:4px"><span class="alerta-icon">'+(et.alerta.tipo==='neg'?'⚠️':'✅')+'</span><span>'+et.alerta.texto+'</span></div>'):'';
     const comsHtml=et.comentarios.map(c=>{
@@ -3327,7 +3626,7 @@ function renderRelatorio(){
         ${isIntercorrencia?'<div class="intercorrencia-tag"><i class="ti ti-alert-circle"></i> Intercorrência</div>':''}
         <div class="rel-comment-meta">${c.data}${c.hora?' · '+c.hora:''} · ${c.resp}</div>${c.texto}</div>`
     }).join('');
-    return`<div class="rel-etapa ${done?'done':''}"><div class="rel-etapa-header"><span class="rel-etapa-nome">${et.nome}</span><span class="rel-etapa-info">${dataInfo}${dataInfo?' · ':''}${et.responsavel}</span></div>${comsHtml}</div>`
+    return`<div class="rel-etapa ${done?'done':''}"><div class="rel-etapa-header"><span class="rel-etapa-nome">${et.nome}</span><span class="rel-etapa-info">${dataInfo}${dataInfo?' · ':''}${et.responsavel}</span></div>${comsHtml}${pendRelEt}</div>`
   }).filter(Boolean).join('');
 
   function fmt(v){return v!==null?'<span style="font-size:18px;font-weight:700">'+v+'</span><span style="font-size:11px;font-weight:400;margin-left:2px">dias</span>':'—'}
