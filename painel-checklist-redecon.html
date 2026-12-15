@@ -4088,34 +4088,33 @@ function slideResumoFin(modo, soRenda, semRenda){
   const renda=semRenda ? '' : document.getElementById('f_renda').value.trim();
   const valbem=soRenda ? '' : document.getElementById('f_valbem').value.trim();
   if(!renda && !valbem) return '';
-  const bemLabel = modo==='veiculo' ? 'do veículo' : 'do imóvel';
   let h='<div class="slide"><h3 class="titulo" contenteditable="true">Resumo do processo</h3><div class="sub" contenteditable="true">Valores de referência para a análise — em caso de dúvida, fale com a Redecon</div>';
   if(renda) h+=rendaFinbox(renda, nomesDevedores(), devedoresComCj());
   if(valbem){
-    let txtBem;
-    if(modo!=='veiculo'){
-      const valbemN = brlParse(valbem);
-      const credN = brlParse(document.getElementById('p_valor').value);
-      txtBem = 'O valor de mercado do imóvel, apurado na avaliação da engenharia, deve ser igual ou superior a este valor para servir de garantia do fundo comum do seu consórcio.';
-      if(credN > valbemN){
-        txtBem += '</p><p class="destaque" contenteditable="true">Esse é o valor mínimo de avaliação exigido. Para liberação de 100% do seu crédito, que hoje é de R$ '+brlFmt(credN)+', o valor mínimo de avaliação do imóvel precisa ser igual ao valor do crédito.';
-      }
-    } else if((chipVals('v_cond')[0]||'usado')==='novo'){
-      const valbemN = brlParse(valbem);
-      const credN = brlParse(document.getElementById('p_valor').value);
-      txtBem = 'O valor do veículo deve ser igual ou superior ao valor do fundo comum do seu consórcio.';
-      if(credN > valbemN){
-        txtBem += '</p><p class="destaque" contenteditable="true">Esse é o valor mínimo exigido. Para liberação de 100% do seu crédito, que hoje é de R$ '+brlFmt(credN)+', o valor do veículo precisa ser igual ao valor do crédito.';
-      }
+    /* o maior valor vai em destaque e o outro fica explicado logo abaixo (Fhellype 15/12/2026).
+       Base do valor mínimo: imóvel e veículo 0 km = fundo comum; veículo seminovo = saldo devedor da cota. */
+    const veic = modo==='veiculo';
+    const seminovo = veic && (chipVals('v_cond')[0]||'usado')!=='novo';
+    const bem = veic ? 'veículo' : 'imóvel';
+    const valbemN = brlParse(valbem);
+    const credN = brlParse(document.getElementById('p_valor').value);
+    const minTxt = escHTMLPainel(MoedaBR.normalizar(valbem));
+    let tit, val, txt;
+    if(credN > valbemN){
+      tit = 'Valor do '+bem+' para liberar 100% do crédito';
+      val = brlFmt(credN);
+      txt = (veic ? 'Para receber o crédito inteiro, o valor do veículo precisa ser igual ou superior a esse valor.'
+                  : 'Para receber o crédito inteiro, a avaliação da engenharia precisa ser igual ou superior a esse valor.')
+        + '</p><p class="destaque" contenteditable="true">Valor mínimo aceito como garantia: R$ '+minTxt+(seminovo ? ' (saldo devedor da sua cota)' : '')+'. Abaixo dele, o '+bem+' não é aceito. Se o valor '+(veic ? 'do veículo' : 'da avaliação')+' ficar entre os dois valores, o '+bem+' é aceito, mas a liberação fica abaixo de 100% do crédito.';
     } else {
-      const valbemN = brlParse(valbem);
-      const credN = brlParse(document.getElementById('p_valor').value);
-      txtBem = 'O valor do veículo deve ser igual ou superior ao saldo devedor da sua cota.';
-      if(credN > valbemN){
-        txtBem += '</p><p class="destaque" contenteditable="true">Esse é o valor mínimo exigido (saldo devedor). Para liberação de 100% do seu crédito, que hoje é de R$ '+brlFmt(credN)+', o valor do veículo precisa ser igual ao valor do crédito.';
-      }
+      tit = 'Valor mínimo do '+bem;
+      val = minTxt;
+      txt = !veic ? 'O valor de mercado do imóvel, apurado na avaliação da engenharia, deve ser igual ou superior a esse valor para servir de garantia.'
+          : seminovo ? 'O valor do veículo deve ser igual ou superior ao saldo devedor da sua cota.'
+          : 'O valor do veículo deve ser igual ou superior ao valor do fundo comum do seu consórcio.';
+      if(credN > 0) txt += '</p><p class="destaque" contenteditable="true">A liberação fica limitada ao valor do seu crédito, hoje de R$ '+brlFmt(credN)+'.';
     }
-    h+=`<div class="finbox"><h4>Valor mínimo ${bemLabel}</h4><div class="valor" contenteditable="true">R$ ${escHTMLPainel(MoedaBR.normalizar(valbem))}</div><p contenteditable="true">${txtBem}</p></div>`;
+    h+=`<div class="finbox"><h4>${tit}</h4><div class="valor" contenteditable="true">R$ ${val}</div><p contenteditable="true">${txt}</p></div>`;
   }
   h+='</div>';
   return h;
