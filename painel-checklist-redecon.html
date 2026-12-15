@@ -1600,9 +1600,10 @@ let CARDSEQ = 0;
 const WIDE_LIMIT = 300; // caracteres: acima disso o card ocupa a largura toda
 /* ===================== TEMPLATES DE DOCUMENTOS (padronização por nome do card) ===================== */
 let DOC_TEMPLATES_OVERRIDE = {};
-function cardHTML(pessoa, t, dsc){
+function cardHTML(pessoa, t, dsc, nota){
   /* nomes e títulos digitados entram escapados; a descrição pode ter HTML dos modelos (ex.: <strong>), por isso o texto digitado nela é escapado onde é montado */
   if(DOC_TEMPLATES_OVERRIDE[t]) dsc = escHTMLPainel(DOC_TEMPLATES_OVERRIDE[t]);
+  if(nota && !String(dsc||'').includes(nota)) dsc = escHTMLPainel(nota) + ' ' + (dsc||'');   /* documento único do casal (Fhellype 15/12/2026) */
   t = escHTMLPainel(t); pessoa = escHTMLPainel(pessoa);
   const wide = (dsc||'').length > WIDE_LIMIT;
   return `<div class="doc${wide?' wide':''}" id="cd${++CARDSEQ}">
@@ -1704,15 +1705,30 @@ function mergeCards(cards){
   });
   return out;
 }
+/* Documento único do casal (casado ou união estável), Fhellype 15/12/2026:
+   - comprovante de residência: "A ou B" e a nota de que basta um, em nome de qualquer um dos dois;
+   - certidão de casamento / escritura de união estável / pacto: "A e B" e a nota de que é um documento só.
+   Vale para card com exatamente duas pessoas e sem prefixo (Sócios:, Anuentes:): numa mesma tela isso é sempre o casal. */
+const NOTA_COMPROV_CASAL = 'Basta um comprovante, em nome de qualquer um dos dois.';
+const NOTA_DOC_CASAL = 'Um documento só, do casal.';
+function docDoCasal(c){
+  const p = c.pessoa || '';
+  if(!p || p.includes(':')) return c;
+  const partes = p.split(' e ');
+  if(partes.length !== 2) return c;
+  if(/^comprovante de resid[eê]ncia$/i.test((c.t||'').trim())) return {...c, pessoa: partes.join(' ou '), nota: NOTA_COMPROV_CASAL};
+  if(CONF_DOC_DO_CASAL.test((c.t||'').trim())) return {...c, nota: NOTA_DOC_CASAL};
+  return c;
+}
 function slideCards(titulo, sub, cards){
   titulo = escHTMLPainel(titulo); sub = escHTMLPainel(sub);
-  const unificados = mergeCards(cards);
+  const unificados = mergeCards(cards).map(docDoCasal);
   const ordenados = [...unificados].sort((a,b)=> ((a.d||'').length>WIDE_LIMIT?1:0) - ((b.d||'').length>WIDE_LIMIT?1:0));
   return `<div class="slide">
     <h3 class="titulo" contenteditable="true">${titulo}</h3>
     ${sub?`<div class="sub" contenteditable="true">${sub}</div>`:''}
     <div class="grid">
-      ${ordenados.map(c=>cardHTML(c.pessoa||'', c.t, c.d)).join('')}
+      ${ordenados.map(c=>cardHTML(c.pessoa||'', c.t, c.d, c.nota)).join('')}
       <div class="addcard no-print" onclick="addCustom(this)">+ Adicionar card</div>
     </div>
   </div>`;
@@ -4368,7 +4384,7 @@ const confEsc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<
 function confChaveDe(card){
   const t = (card.querySelector('h4 span[contenteditable]')||{}).textContent || '';
   const p = (card.querySelector('.pessoa')||{}).textContent || '';
-  return confNorm(t) + '|' + confNorm(p);
+  return confNorm(t) + '|' + confNorm(p).replace(/ ou /g, ' e ');   /* "A ou B" (documento único do casal) mantém a chave antiga */
 }
 /* Card com mais de uma pessoa ("Fulano e Ciclana", "Sócios: A e B"): conferência por pessoa. */
 const CONF_DOC_DO_CASAL = /^(certid[aã]o de casamento|escritura p[uú]blica de uni[aã]o est[aá]vel|pacto antenupcial)/i; /* um documento só para o casal */
@@ -4420,6 +4436,8 @@ function confDecorar(){
     if(card.querySelector('.conf')) return;
     if((CONF[card.dataset.ck]||{}).off) card.classList.add('off');
     const nomes = confPessoas(card), campos = confCamposDe(card);
+    /* card que passou a ser documento único do casal: a conferência antiga, por pessoa, vira um status só (Fhellype 15/12/2026) */
+    { const r0 = CONF[card.dataset.ck]; if(!nomes.length && r0 && !r0.s && r0.p){ const ss = Object.values(r0.p).map(q=>q.s); r0.s = ss.includes('ok') ? 'ok' : (ss.includes('erro') ? 'erro' : ''); } }
     const box = document.createElement('div');
     box.className = 'conf no-print';
     if(nomes.length){
