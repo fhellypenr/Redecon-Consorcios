@@ -3836,6 +3836,14 @@ function atualizarMensagensEnvio(modo){
     msgs.push({titulo:'🩺 Junto às 5 perguntas (Declaração de Saúde)', texto:txt});
   }
 
+  /* 2b) Junto à planilha de orçamento e cronograma -- imóvel com construção, ampliação ou reforma (Fhellype 15/12/2026) */
+  if(modo==='imovel' && chipVals('p_utz').some(u=>['construcao','ampliacao','reforma'].includes(u))){
+    msgs.push({
+      titulo: '📊 Junto à planilha de orçamento e cronograma',
+      texto: 'Segue em anexo a planilha de orçamento e cronograma da obra (modelo da HS Consórcios). 📄\n\nEla deve ser preenchida e assinada por você e pelo responsável técnico da obra. As regras e orientações de preenchimento estão no checklist, no item "Cronograma e orçamento".\n\nQualquer dúvida, estamos à disposição!'
+    });
+  }
+
   /* 3) Declaração de não união estável -- só imóvel, PF, solteiro/divorciado/viúvo */
   if(modo==='imovel' && tipoCliente==='pf' && ['solteiro','divorciado','viuvo'].includes(ecCliente)){
     msgs.push({
