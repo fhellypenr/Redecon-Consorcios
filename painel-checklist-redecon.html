@@ -794,7 +794,7 @@
           <div class="hint">Pacto antenupcial entra automaticamente quando o regime exigir.</div>
         </div>
         <div class="field">
-          <label>Fontes de renda do consorciado (pode combinar)</label>
+          <label>Fontes de renda do consorciado (pode combinar; deixe sem marcar se a renda for só do cônjuge)</label>
           <div class="chips renda" id="c_rendas">
             <span class="chip" data-v="clt">CLT / Assalariado</span>
             <span class="chip" data-v="publico">Funcionário público</span>
@@ -1132,7 +1132,7 @@ function onFormChange(){
     } else if(vUtz==='subst'){
       h = 'Substituição de garantia: parcelas em dia e o veículo atual em nome do consorciado. A HS pede só os documentos do novo veículo e o formulário próprio de dados complementares.';
     } else if(vUtz==='quitada'){
-      h = 'Cota já quitada: a HS pede só os documentos do veículo e o formulário próprio de dados complementares.';
+      h = 'Cota já quitada: a HS pede só os documentos do veículo e o formulário próprio de dados complementares. Sem gravame. Vistoria digital: a confirmar com a HS.';
     }
     if(V_UTZ_SO_DETRAN.includes(vUtz) && !BEM_DETRAN.includes(vBem)) h += ' ⚠ Os materiais da HS tratam essa operação só para automóvel, moto e veículo pesado — o checklist não gera para '+BEM_LABEL[vBem]+'.';
     document.getElementById('v_quit_wrap').classList.toggle('hide', vUtz!=='quitacao');
@@ -1651,6 +1651,7 @@ function veicDocsQuitada(cond){
 function veicInfoQuitada(cond){
   return [
     ['Cota quitada','Como a cota já está quitada, a administradora pede apenas os documentos do bem e os dados complementares.'],
+    ['Sem gravame','Como não há saldo devedor, o veículo não fica alienado à administradora: não há taxa de gravame.'],
     ['Pagamento','O pagamento ao '+(cond==='novo'?'fornecedor':'vendedor')+' é agendado depois da conferência de todas as exigências do processo.'],
   ];
 }
@@ -2059,7 +2060,8 @@ function gerar(manual){
         .forEach(d=>cardsR.push({t:d[0], d:d[1], pessoa:cjNome}));
     }
     if(cardsR.length && !temDevedorSolidario()){
-      html += slideCards('Comprovação de renda', (temCj && document.getElementById('cj_renda_on').checked) ? cNome+' e '+cjNome : cNome, cardsR);
+      const cjR = temCj && document.getElementById('cj_renda_on').checked;
+      html += slideCards('Comprovação de renda', cjR ? (rendas.length ? cNome+' e '+cjNome : cjNome) : cNome, cardsR);
     }
   } else {
     const pjNome = document.getElementById('pj_nome').value.trim()||nomeCapa;
@@ -2866,7 +2868,8 @@ function gerarVeiculo(){
         .forEach(d=>cardsR.push({t:d[0], d:d[1], pessoa:cjNome}));
     }
     if(cardsR.length && !temDevedorSolidario()){
-      html += slideCards('Comprovação de renda', (temCj && document.getElementById('cj_renda_on').checked) ? cNome+' e '+cjNome : cNome, cardsR);
+      const cjR = temCj && document.getElementById('cj_renda_on').checked;
+      html += slideCards('Comprovação de renda', cjR ? (rendas.length ? cNome+' e '+cjNome : cjNome) : cNome, cardsR);
     }
   } else {
     const pjNome = document.getElementById('pj_nome').value.trim()||nomeCapa;
@@ -4268,7 +4271,7 @@ function rendaFinbox(renda, devedores, comCj){
   const titulo = devedores ? 'Renda mínima a comprovar — devedor solidário' : 'Renda mínima a comprovar';
   const texto = devedores
     ? 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Como o processo tem devedor solidário, a renda é comprovada '+(comCj?'pelo devedor solidário e cônjuge':'pelo devedor solidário')+': <b>'+escHTMLPainel(devedores)+'</b>. Se houver outros consórcios já contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.'
-    : 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Pode ser composta com a renda do cônjuge'+((chipVals('modo')[0]||'imovel')==='veiculo' ? ', ou comprovada só pelo cônjuge, quando o casamento ou a união é comprovado por documento público' : '')+'. Se o cliente já tiver outros consórcios contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.';
+    : 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Pode ser composta com a renda do cônjuge, ou comprovada só pelo cônjuge, quando o casamento ou a união é comprovado por documento público. Se o cliente já tiver outros consórcios contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.';
   return '<div class="finbox"><h4>'+titulo+'</h4><div class="valor">R$ <span contenteditable="true">'+escHTMLPainel(MoedaBR.normalizar(renda))+'</span><span class="nota-extra" contenteditable="true">+ parcelas de outros consórcios já contemplados e utilizados</span></div><p contenteditable="true">'+texto+'</p></div>';
 }
 function atualizarHintRenda(){
