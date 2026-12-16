@@ -145,18 +145,29 @@ if(window.top === window.self) location.replace('painel-checklist-redecon.html#d
     <label class="confere"><input type="checkbox" id="banco_ok"> <span>Conferi banco, agência e conta com o comprovante. <b>É para essa conta que a HS faz o pagamento.</b></span></label>
   </div></div>
 
-  <div class="sec"><h2><span class="dot"></span>Dados do veículo</h2><div class="body">
-    <div class="g">
-      <div class="field s3"><label>Valor a ser preenchido no DUT (R$)</label><input type="text" data-k="v.dut" data-moeda inputmode="decimal" placeholder="Ex.: 85.000,00"></div>
-      <div class="field s3"><label>Placa do veículo</label><input type="text" data-k="v.placa" data-m="placa" placeholder="Ex.: ABC1D23"></div>
-      <div class="field"><label>Telefone para vistoria</label><input type="text" data-k="v.telvist" data-m="tel" inputmode="tel"><div class="hint"><a onclick="copiarTel()">Usar o telefone do favorecido</a></div></div>
+  <div class="sec hide" id="sec_var"><h2><span class="dot"></span>Formulário da HS</h2><div class="body">
+    <input type="hidden" data-k="x.var">
+    <div class="hint" id="var_hint"></div>
+    <div class="g" id="g_quit">
+      <div class="field s3"><label>Grupo/Cota</label><input type="text" data-k="q.gc" placeholder="Ex.: 900/123"></div>
+      <div class="field s3"><label>Condição do veículo</label><div class="chips" id="qcond"><span class="chip" data-v="usado">Usado</span><span class="chip" data-v="novo">0km</span></div></div>
+      <div class="field s3" id="f_qvend"><label>WhatsApp do vendedor/procurador</label><input type="text" data-k="q.vtel" data-m="tel" inputmode="tel"></div>
     </div>
   </div></div>
 
-  <div class="sec"><h2><span class="dot"></span>Consorciado</h2><div class="body">
+  <div class="sec" id="sec_veic"><h2><span class="dot"></span>Dados do veículo</h2><div class="body">
+    <div class="g">
+      <div class="field s3" id="f_dut"><label id="l_dut">Valor a ser preenchido no DUT (R$)</label><input type="text" data-k="v.dut" data-moeda inputmode="decimal" placeholder="Ex.: 85.000,00"></div>
+      <div class="field s3" id="f_placa"><label>Placa do veículo</label><input type="text" data-k="v.placa" data-m="placa" placeholder="Ex.: ABC1D23"></div>
+      <div class="field" id="f_telvist"><label>Telefone para vistoria</label><input type="text" data-k="v.telvist" data-m="tel" inputmode="tel"><div class="hint"><a onclick="copiarTel()">Usar o telefone do favorecido</a></div></div>
+    </div>
+  </div></div>
+
+  <div class="sec"><h2><span class="dot"></span><span id="t_cons">Consorciado</span></h2><div class="body">
     <div class="g">
       <div class="field s4"><label>Nome completo</label><input type="text" data-k="c.nome"></div>
       <div class="field s2"><label>Telefone/WhatsApp</label><input type="text" data-k="c.tel" data-m="tel" inputmode="tel"></div>
+      <div class="field so-transf"><label>E-mail</label><input type="email" data-k="c.email"></div>
     </div>
   </div></div>
 
@@ -165,12 +176,14 @@ if(window.top === window.self) location.replace('painel-checklist-redecon.html#d
     <div class="g">
       <div class="field s4"><label>Nome completo</label><input type="text" data-k="fi.nome"></div>
       <div class="field s2"><label>Telefone/WhatsApp</label><input type="text" data-k="fi.tel" data-m="tel" inputmode="tel"></div>
+      <div class="field so-transf"><label>E-mail</label><input type="email" data-k="fi.email"></div>
     </div>
     <div class="sub-na">
       <label class="switch" style="border-top:1px solid var(--line);padding-top:10px"><input type="checkbox" id="fcj_on"> Cônjuge do fiador</label>
       <div class="g" id="g_fcj">
         <div class="field s4"><label>Nome completo</label><input type="text" data-k="fc.nome"></div>
         <div class="field s2"><label>Telefone/WhatsApp</label><input type="text" data-k="fc.tel" data-m="tel" inputmode="tel"></div>
+        <div class="field so-transf"><label>E-mail</label><input type="email" data-k="fc.email"></div>
       </div>
     </div>
   </div></div>
@@ -225,14 +238,22 @@ const STORE_KEY = 'redecon_dcomp_rascunhos', ULTIMO_KEY = 'redecon_dcomp_ultimo'
 let RASC_ID = '', RASC_PROC = '';
 let FONTES = {};   /* dados de cada possível favorecido vindos do checklist: {vendedor:{...}, procurador:{...}, consorciado:{...}} */
 const CAMPOS_FAV = ['f.nome','f.doc','f.tel','f.email','f.banco','f.ag','f.agdv','f.conta','f.contadv'];
+/* Variantes do formulário da HS (Portal de Corretores → Manuais, out e nov/2026):
+   completo = aquisição, reembolso e quitação de financiamento; transf = transferência com bem entregue;
+   subst = substituição de garantia; quitada = faturamento de cota já quitada */
+const VAR_TIT = {completo:'', transf:'TRANSFERÊNCIA COM BEM ENTREGUE', subst:'SUBSTITUIÇÃO DE GARANTIA', quitada:'FATURAMENTO – COTA JÁ QUITADA'};
+const VAR_HINT = {transf:'Transferência com bem entregue: sem favorecido (não há pagamento). A HS usa os contatos para enviar os links de assinatura da alienação.',
+  subst:'Substituição de garantia: só os contatos. Fiador e cônjuge do fiador apenas se já estavam cadastrados no processo anterior.',
+  quitada:'Cota já quitada: usado = valor no ATPV-e/DUT, WhatsApp do cliente e do vendedor/procurador; 0km = só o WhatsApp do cliente.'};
+function varAtual(){ const v = ($('[data-k="x.var"]') || {}).value; return VAR_TIT[v] !== undefined ? v : 'completo'; }
 function coletar(){
-  const o = { fav: chipVal('fav'), tipo: chipVal('tipo'), _fia: $('#fia_on').checked, _fcj: $('#fcj_on').checked, _soc: $('#soc_on').checked, _bancoOk: $('#banco_ok').checked, _fontes: FONTES };
+  const o = { var: varAtual(), qcond: chipVal('qcond') || 'usado', fav: chipVal('fav'), tipo: chipVal('tipo'), _fia: $('#fia_on').checked, _fcj: $('#fcj_on').checked, _soc: $('#soc_on').checked, _bancoOk: $('#banco_ok').checked, _fontes: FONTES };
   document.querySelectorAll('[data-k]').forEach(el => { o[el.dataset.k] = el.value.trim(); });
   return o;
 }
 function lerRascunhos(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ return {}; } }
 function gravarRascunhos(m){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(m)); return true; }catch(e){ return false; } }
-function temConteudo(o){ return Object.keys(o).some(k => /^[a-z]+\./.test(k) && String(o[k] || '').trim()); }
+function temConteudo(o){ return Object.keys(o).some(k => /^[a-z]+\./.test(k) && k !== 'x.var' && String(o[k] || '').trim()); }
 function rotuloRascunho(r){ if(r.processo) return r.processo; const n = (r.dados || {})['c.nome']; return 'Sem processo' + (n ? ' — ' + n : ''); }
 function dataCurta(s){ s = s || ''; return s.slice(0, 5) + ' ' + s.slice(12, 17); }
 function salvarRascunho(){
@@ -247,10 +268,11 @@ function salvarRascunho(){
 function limparCampos(){
   document.querySelectorAll('[data-k]').forEach(el => { el.value = ''; el.classList.remove('bad'); });
   ['fia_on','fcj_on','soc_on','banco_ok'].forEach(id => $('#' + id).checked = false);
-  setChip('fav', 'vendedor'); setChip('tipo', ''); FONTES = {};
+  setChip('fav', 'vendedor'); setChip('tipo', ''); setChip('qcond', 'usado'); FONTES = {};
+  try{ const pv = new URLSearchParams(location.search).get('var'); if(pv && VAR_TIT[pv] !== undefined) $('[data-k="x.var"]').value = pv; }catch(e){}
 }
 function aplicarDados(o){
-  setChip('fav', o.fav || 'vendedor'); setChip('tipo', o.tipo || '');
+  setChip('fav', o.fav || 'vendedor'); setChip('tipo', o.tipo || ''); setChip('qcond', o.qcond || 'usado');
   $('#fia_on').checked = !!o._fia; $('#fcj_on').checked = !!o._fcj; $('#soc_on').checked = !!o._soc; $('#banco_ok').checked = !!o._bancoOk;
   FONTES = o._fontes || {};
   document.querySelectorAll('[data-k]').forEach(el => { if(o[el.dataset.k] != null) el.value = o[el.dataset.k]; });
@@ -327,6 +349,26 @@ function copiarTel(){ const t = $('[data-k="f.tel"]').value; if(!t){ alert('Pree
 function conferir(d){
   const av = [];
   const falta = (k, rot) => { if(!d[k]) av.push('Falta ' + rot + '.'); };
+  const telv = (k, rot) => { falta(k, rot); if(d[k] && !telOk(d[k])) av.push(rot.charAt(0).toUpperCase() + rot.slice(1) + ': informe DDD + número.'); };
+  if(d.var === 'subst'){
+    telv('v.telvist', 'o telefone para vistoria online'); telv('c.tel', 'o WhatsApp do cliente');
+    if(d._fia){ telv('fi.tel', 'o WhatsApp do fiador'); if(d._fcj) telv('fc.tel', 'o WhatsApp do cônjuge do fiador'); }
+    return av;
+  }
+  if(d.var === 'quitada'){
+    falta('q.gc', 'o grupo/cota'); telv('c.tel', 'o WhatsApp do cliente');
+    if(d.qcond === 'usado'){ falta('v.dut', 'o valor a preencher no ATPV-e/DUT'); telv('q.vtel', 'o WhatsApp do vendedor/procurador'); }
+    return av;
+  }
+  if(d.var === 'transf'){
+    falta('v.dut', 'o valor a ser preenchido no DUT'); telv('v.telvist', 'o telefone de vistoria'); falta('v.placa', 'a placa do veículo');
+    if(d['v.placa'] && !placaValida(d['v.placa'])) av.push('Placa fora do padrão (ABC1D23 ou ABC-1234).');
+    falta('c.nome', 'o nome do cessionário'); telv('c.tel', 'o telefone do cessionário'); falta('c.email', 'o e-mail do cessionário');
+    if(d._fia){ falta('fi.nome', 'o nome do fiador'); telv('fi.tel', 'o telefone do fiador'); falta('fi.email', 'o e-mail do fiador');
+      if(d._fcj){ falta('fc.nome', 'o nome do cônjuge do fiador'); telv('fc.tel', 'o telefone do cônjuge do fiador'); falta('fc.email', 'o e-mail do cônjuge do fiador'); } }
+    ['c.email','fi.email','fc.email'].forEach(k => { if(d[k] && !emailOk(d[k])) av.push('E-mail parece inválido: ' + d[k] + '.'); });
+    return av;
+  }
   if(!d.fav) av.push('Escolha quem recebe o valor (favorecido).');
   falta('f.nome', 'o nome do favorecido'); falta('f.doc', 'o CPF/CNPJ do favorecido');
   if(d['f.doc'] && !docValido(d['f.doc'])) av.push('CPF/CNPJ do favorecido inválido — confira os números.');
@@ -368,7 +410,29 @@ function marcarInvalidos(d){
 /* CAIXA ALTA em tudo o que é preenchido (padrão Redecon, igual ao Termo e à DPS), exceto o e-mail */
 const UP = v => E(String(v || '').toLocaleUpperCase('pt-BR'));
 function linha(rot, val){ return '<tr><td class="rot">' + rot + '</td><td class="val">' + (val || '') + '</td></tr>'; }
+function topoVar(tit){ return '<table class="topo"><tr><td class="logo"><img src="img/logo-hs-consorcios.png" alt="HS Consórcios"></td><td class="tit">INFORMAÇÕES COMPLEMENTARES - CONTEMPLAÇÃO VEÍCULO<br>' + tit + '</td></tr></table>'; }
+function montarDocVar(d){
+  const dut = d['v.dut'] ? 'R$ ' + E(MoedaBR.normalizar(d['v.dut'])) : '';
+  const fia = d._fia, fcj = d._fia && d._fcj;
+  if(d.var === 'subst') return topoVar(VAR_TIT.subst) + '<table>'
+    + linha('Telefone para vistoria online', UP(d['v.telvist'])) + linha('WhatsApp do cliente', UP(d['c.tel']))
+    + linha('WhatsApp do fiador (se cadastrado no processo anterior)', fia ? UP(d['fi.tel']) : '')
+    + linha('WhatsApp do cônjuge do fiador (se cadastrado no processo anterior)', fcj ? UP(d['fc.tel']) : '') + '</table>';
+  if(d.var === 'quitada'){ const us = d.qcond === 'usado';
+    return topoVar(VAR_TIT.quitada) + '<table>' + linha('GRUPO/COTA', UP(d['q.gc'])) + '</table>'
+      + '<p class="aviso">Preencha os campos a seguir se o veículo a apresentar for usado:</p><table>'
+      + linha('Valor a preencher no ATPV-e / DUT', us ? dut : '') + linha('WhatsApp do cliente', UP(d['c.tel']))
+      + linha('WhatsApp do vendedor/procurador', us ? UP(d['q.vtel']) : '') + '</table>'
+      + '<p class="aviso">Se o veículo for 0 km, preencha apenas o campo “WhatsApp do cliente”.</p>'; }
+  return topoVar(VAR_TIT.transf)
+    + '<table class="veic"><tr><th colspan="2">DADOS DO VEÍCULO</th></tr>' + linha('Valor que será preenchido no DUT', dut) + linha('Telefone de Vistoria', UP(d['v.telvist'])) + linha('Placa do Veículo', UP(d['v.placa'])) + '</table>'
+    + '<p class="aviso">Favor informar os números de contato e e-mail das partes envolvidas, a fim de viabilizar o envio do link para assinatura eletrônica dos documentos de alienação:</p>'
+    + '<table><tr><th colspan="2">CESSIONÁRIO</th></tr>' + linha('Nome Completo', UP(d['c.nome'])) + linha('Telefone/WhatsApp', UP(d['c.tel'])) + linha('E-mail', E(d['c.email'])) + '</table>'
+    + '<table><tr><th colspan="2">FIADOR (QUANDO APLICÁVEL)</th></tr>' + linha('Nome Completo', fia ? UP(d['fi.nome']) : '') + linha('Telefone/WhatsApp', fia ? UP(d['fi.tel']) : '') + linha('E-mail', fia ? E(d['fi.email']) : '') + '</table>'
+    + '<table><tr><th colspan="2">CÔNJUGE DO FIADOR (QUANDO APLICÁVEL)</th></tr>' + linha('Nome Completo', fcj ? UP(d['fc.nome']) : '') + linha('Telefone/WhatsApp', fcj ? UP(d['fc.tel']) : '') + linha('E-mail', fcj ? E(d['fc.email']) : '') + '</table>';
+}
 function montarDoc(d){
+  if(d.var !== 'completo') return montarDocVar(d);
   const ag = d['f.ag'] ? UP(d['f.ag']) + ' - ' + UP(d['f.agdv']) : ' - ';
   const ct = d['f.conta'] ? UP(d['f.conta']) + ' - ' + UP(d['f.contadv']) : ' - ';
   const radio = (v, rot) => '<span class="radio"><i class="' + (d.tipo === v ? 'on' : '') + '"></i>' + rot + '</span>';
@@ -402,6 +466,20 @@ function montarDoc(d){
 
 /* ===================== TELA ===================== */
 function aplicarVisibilidade(d){
+  const v = d.var, comp = v === 'completo';
+  $('#sec_var').classList.toggle('hide', comp);
+  $('#var_hint').textContent = VAR_HINT[v] || '';
+  $('#g_quit').classList.toggle('hide', v !== 'quitada');
+  $('#f_qvend').classList.toggle('hide', d.qcond !== 'usado');
+  $('#sec_fav').classList.toggle('hide', !comp);
+  $('#sec_soc').classList.toggle('hide', !comp);
+  $('#sec_fia').classList.toggle('hide', v === 'quitada');
+  $('#f_dut').classList.toggle('hide', v === 'subst' || (v === 'quitada' && d.qcond !== 'usado'));
+  $('#l_dut').textContent = v === 'quitada' ? 'Valor a preencher no ATPV-e / DUT (R$)' : 'Valor a ser preenchido no DUT (R$)';
+  $('#f_placa').classList.toggle('hide', v === 'subst' || v === 'quitada');
+  $('#f_telvist').classList.toggle('hide', v === 'quitada');
+  document.querySelectorAll('.so-transf').forEach(el => el.classList.toggle('hide', v !== 'transf'));
+  $('#t_cons').textContent = v === 'transf' ? 'Cessionário (novo titular)' : v === 'completo' ? 'Consorciado' : 'Cliente';
   $('#sec_fia').classList.toggle('na', !d._fia);
   $('#g_fcj').classList.toggle('hide', !d._fcj);
   $('#sec_soc').classList.toggle('na', !d._soc);
@@ -437,10 +515,10 @@ window.addEventListener('resize', escalar);
 
 async function gerarPDF(){
   const d = coletar();
-  if(!d._bancoOk){ alert('Antes de gerar: confira banco, agência e conta com o comprovante e marque a caixa de conferência.'); $('#banco_ok').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  if(d.var === 'completo' && !d._bancoOk){ alert('Antes de gerar: confira banco, agência e conta com o comprovante e marque a caixa de conferência.'); $('#banco_ok').scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const av = conferir(d);
   if(window.conferenciaFinal && !(await conferenciaFinal({ titulo: 'Dados complementares (veículo)', avisos: av, botao: av.length ? 'Gerar mesmo assim' : '✓ Conferi, gerar PDF' }))) return;
-  const novo = ('Dados complementares - ' + (d['c.nome'] || 'cliente')).replace(/[\\/:*?"<>|]/g, '');
+  const novo = ('Dados complementares' + (d.var !== 'completo' ? ' ' + {transf:'transferencia', subst:'substituicao', quitada:'cota quitada'}[d.var] : '') + ' - ' + (d['c.nome'] || 'cliente')).replace(/[\\/:*?"<>|]/g, '');
   const tituloOrig = document.title;
   let pai = null, tituloPai = '';
   try{ if(window.parent !== window){ pai = window.parent.document; tituloPai = pai.title; pai.title = novo; } }catch(e){ pai = null; }
@@ -456,6 +534,7 @@ document.querySelectorAll('[data-k]').forEach(el => {
   el.addEventListener('change', () => { if(el.dataset.m && el.value) el.value = MASK[el.dataset.m](el.value); atualizar(); });
 });
 ['fia_on','fcj_on','soc_on','banco_ok'].forEach(id => $('#' + id).addEventListener('change', atualizar));
+document.querySelectorAll('#qcond .chip').forEach(c => c.addEventListener('click', () => { setChip('qcond', c.dataset.v); atualizar(); }));
 $('#rasc_sel').addEventListener('change', e => {
   const v = e.target.value;
   clearTimeout(_t); salvarRascunho();
@@ -489,6 +568,9 @@ function aplicarPrefill(){
     const f = FONTES[fav] || {};
     if(Object.keys(f).some(k => k !== 'origem' && f[k])){ favPreencher(fav); usados.push('favorecido (' + FAV_ROT[fav] + ')'); }
   }
+  if(d.var && VAR_TIT[d.var] !== undefined) $('[data-k="x.var"]').value = d.var;
+  if(d.qcond) setChip('qcond', d.qcond);
+  por('q.gc', d.gc, 'grupo/cota'); por('c.email', d.cEmail, 'e-mail');
   por('c.nome', d.cNome, 'consorciado'); por('c.tel', d.cTel, 'telefone do consorciado');
   por('v.placa', d.placa, 'placa');
   if($('#fia_on').checked){ por('fi.nome', d.fiNome, 'fiador'); por('fi.tel', d.fiTel, 'telefone do fiador'); }
@@ -505,6 +587,8 @@ function aplicarPrefill(){
 
 restaurar();
 aplicarPrefill();
+/* variante pedida pelo checklist na URL (transf, subst, quitada) vale sobre o rascunho */
+try{ const pv = new URLSearchParams(location.search).get('var'); if(pv && VAR_TIT[pv] !== undefined) $('[data-k="x.var"]').value = pv; }catch(e){}
 atualizar();
 </script>
 </body>

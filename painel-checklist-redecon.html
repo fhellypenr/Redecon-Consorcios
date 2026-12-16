@@ -468,6 +468,16 @@
               <span class="chip on" data-v="aquisicao">Aquisição</span>
               <span class="chip" data-v="reembolso">Reembolso de aquisição</span>
               <span class="chip" data-v="transf_bem">Transferência com bem entregue</span>
+              <span class="chip" data-v="quitacao">Quitação de financiamento</span>
+              <span class="chip" data-v="subst">Substituição de garantia</span>
+              <span class="chip" data-v="quitada">Cota já quitada</span>
+            </div>
+            <div class="hide" id="v_quit_wrap" style="margin-top:8px">
+              <label>Forma da quitação</label>
+              <div class="chips seg" id="v_quit">
+                <span class="chip on" data-v="reembolso">Reembolso (o cliente quita e é reembolsado)</span>
+                <span class="chip" data-v="direto">Pagamento direto à financeira</span>
+              </div>
             </div>
             <div class="hint" id="v_utz_hint"></div>
           </div>
@@ -678,7 +688,7 @@
           <span class="chip" data-v="autonomo">Autônomo</span>
           <span class="chip" data-v="rural">Produtor rural</span>
           <span class="chip" data-v="locador">Locador de imóvel</span>
-          <span class="chip" data-v="corretor">Corretor HS</span>
+          <span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span>
         </div>
         <div class="field hide" id="a_emp_wrap" style="margin-top:10px">
           <label>Regime da empresa</label>
@@ -700,7 +710,7 @@
               <span class="chip" data-v="autonomo">Autônomo</span>
               <span class="chip" data-v="rural">Produtor rural</span>
               <span class="chip" data-v="locador">Locador de imóvel</span>
-              <span class="chip" data-v="corretor">Corretor HS</span>
+              <span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span>
             </div>
             <div class="field hide" id="a_cjemp_wrap" style="margin-top:10px">
               <label>Regime da empresa do cônjuge</label>
@@ -793,7 +803,7 @@
             <span class="chip" data-v="autonomo">Autônomo</span>
             <span class="chip" data-v="rural">Produtor rural</span>
             <span class="chip" data-v="locador">Locador de imóvel</span>
-            <span class="chip" data-v="corretor">Corretor HS</span>
+            <span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span>
           </div>
         </div>
         <div class="field hide" id="c_emp_wrap">
@@ -819,7 +829,7 @@
               <span class="chip" data-v="autonomo">Autônomo</span>
               <span class="chip" data-v="rural">Produtor rural</span>
               <span class="chip" data-v="locador">Locador de imóvel</span>
-              <span class="chip" data-v="corretor">Corretor HS</span>
+              <span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span>
             </div>
             <div class="field hide" id="cj_emp_wrap" style="margin-top:10px">
               <label>Regime da empresa do cônjuge</label>
@@ -899,8 +909,12 @@
           <option value="moto">Moto</option>
           <option value="pesado">Veículo pesado / Reboque</option>
           <option value="agricola">Maquinário agrícola</option>
+          <option value="construcao">Maquinário para construção (linha amarela)</option>
           <option value="nautico">Bem náutico</option>
+          <option value="aeronave">Aeronave</option>
+          <option value="solar">Energia solar</option>
         </select>
+        <div class="hint" id="v_bem_hint"></div>
       </div>
       <label class="switch"><input type="checkbox" id="v_vendpj"> <span id="v_vendpj_lbl">Vendedor é Pessoa Jurídica</span></label>
       <label class="switch"><input type="checkbox" id="v_temproc" onchange="document.getElementById('v_proc_wrap').classList.toggle('hide', !this.checked)"> Tem procurador</label>
@@ -1010,7 +1024,7 @@ function chipsInit(id, single){
   });
 }
 function chipVals(id){ return [...document.querySelectorAll('#'+id+' .chip.on')].map(c=>c.dataset.v); }
-chipsInit('p_utz'); chipsInit('c_tipo', true); chipsInit('c_rendas'); chipsInit('cj_rendas'); chipsInit('i_tipo', true); chipsInit('modo', true); chipsInit('v_cond', true); chipsInit('v_utz', true); chipsInit('emissao', true); chipsInit('a_rendas'); chipsInit('a_cjrendas'); chipsInit('a_tipo', true);
+chipsInit('p_utz'); chipsInit('c_tipo', true); chipsInit('c_rendas'); chipsInit('cj_rendas'); chipsInit('i_tipo', true); chipsInit('modo', true); chipsInit('v_cond', true); chipsInit('v_utz', true); chipsInit('v_quit', true); chipsInit('emissao', true); chipsInit('a_rendas'); chipsInit('a_cjrendas'); chipsInit('a_tipo', true);
 
 const ECs = {solteiro:'Solteiro(a)',solteiro_ue:'Solteiro(a) c/ união estável',casado:'Casado(a)',divorciado:'Divorciado(a)',viuvo:'Viúvo(a)'};
 const UTZ_LABEL = {aquisicao:'Aquisição de Imóvel',construcao:'Construção',ampliacao:'Ampliação',reforma:'Reforma',quit_propria:'Quitação de Financiamento',quit_terceiro:'Quitação de Financiamento de Terceiro',reembolso:'Reembolso de Aquisição',transf_bem:'Transferência com Bem Entregue'};
@@ -1111,10 +1125,19 @@ function onFormChange(){
     const vUtz = chipVals('v_utz')[0]||'aquisicao', vBem = document.getElementById('v_bem').value, vCond = chipVals('v_cond')[0]||'usado';
     let h = '';
     if(vUtz==='reembolso'){
-      h = 'Reembolso: compra com data posterior à contemplação e cota em nome do cliente. O consorciado paga o vendedor (antes ou durante o processo) e o crédito é liberado a ele só com a transferência concluída no DETRAN.';
-      if(vBem==='agricola'||vBem==='nautico') h += ' ⚠ Reembolso de agrícola/náutico não está mapeado — confirmar com a HS (o checklist não gera).';
-      else if(vCond==='novo') h += ' ⚠ Reembolso de 0km ainda não confirmado com a HS — validar antes de enviar.';
+      h = 'Reembolso: compra com data posterior à contemplação e cota em nome do cliente. A conta que pagou deve ser do consorciado, e a que recebeu, do vendedor ou do procurador. O crédito é liberado ao consorciado só com a transferência concluída no DETRAN.';
+      if(vCond==='novo') h += ' ⚠ Reembolso de 0km ainda não confirmado com a HS — validar antes de enviar.';
+    } else if(vUtz==='quitacao'){
+      h = 'Quitação de financiamento em nome do consorciado. Reembolso: o cliente quita e recebe o valor. Pagamento direto: a HS paga a financeira, com uma garantia alternativa apta (outro veículo em nome do consorciado).';
+    } else if(vUtz==='subst'){
+      h = 'Substituição de garantia: parcelas em dia e o veículo atual em nome do consorciado. A HS pede só os documentos do novo veículo e o formulário próprio de dados complementares.';
+    } else if(vUtz==='quitada'){
+      h = 'Cota já quitada: a HS pede só os documentos do veículo e o formulário próprio de dados complementares.';
     }
+    if(V_UTZ_SO_DETRAN.includes(vUtz) && !BEM_DETRAN.includes(vBem)) h += ' ⚠ Os materiais da HS tratam essa operação só para automóvel, moto e veículo pesado — o checklist não gera para '+BEM_LABEL[vBem]+'.';
+    document.getElementById('v_quit_wrap').classList.toggle('hide', vUtz!=='quitacao');
+    document.getElementById('v_cond_box').classList.toggle('hide', BEM_SEM_COND.includes(vBem) || vUtz==='transf_bem');
+    { const cb = veicCondicoes(vBem); const bh = document.getElementById('v_bem_hint'); if(bh) bh.textContent = cb.length ? cb.map(c=>c[0]+': '+c[1]).join(' · ') : ''; }
     const vh = document.getElementById('v_utz_hint');
     if(vUtz==='transf_bem'){ const ab = !!vh.querySelector('details[open]'); vh.innerHTML = HINT_TRANSF.veiculo; if(ab) vh.querySelector('details').open = true; }   /* texto fixo, sem dado digitado */
     else vh.textContent = h;
@@ -1181,7 +1204,7 @@ document.getElementById('i_aberta1').addEventListener('change', e=>{
 /* ---- listas dinâmicas ---- */
 let seq = 0;
 function ecSelect(){ return `<select class="f_ec"><option value="solteiro">Solteiro(a)</option><option value="solteiro_ue">Solteiro(a) c/ união estável</option><option value="casado">Casado(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option></select>`; }
-function rendaChips(){ return `<div class="chips renda f_rendas"><span class="chip" data-v="clt">CLT</span><span class="chip" data-v="publico">Func. público</span><span class="chip" data-v="aposentado">Aposentado</span><span class="chip" data-v="empresario">Empresário</span><span class="chip" data-v="autonomo">Autônomo</span><span class="chip" data-v="rural">Produtor rural</span><span class="chip" data-v="locador">Locador</span><span class="chip" data-v="corretor">Corretor HS</span></div>`; }
+function rendaChips(){ return `<div class="chips renda f_rendas"><span class="chip" data-v="clt">CLT</span><span class="chip" data-v="publico">Func. público</span><span class="chip" data-v="aposentado">Aposentado</span><span class="chip" data-v="empresario">Empresário</span><span class="chip" data-v="autonomo">Autônomo</span><span class="chip" data-v="rural">Produtor rural</span><span class="chip" data-v="locador">Locador</span><span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span></div>`; }
 function empSel(){ return `<select class="f_empregime hide" style="margin-top:8px"><option value="simples">Empresa: Simples Nacional</option><option value="simei">Empresa: MEI / SIMEI</option><option value="outro">Empresa: Lucro Presumido / Real</option></select>`; }
 
 function wireSub(el){
@@ -1211,7 +1234,7 @@ function addDev(){
   <div class="f_cjrenda_bloco hide">
     <label class="switch"><input type="checkbox" class="f_cjrenda_on"> Cônjuge compõe renda</label>
     <div class="field f_cjrendas_wrap hide" style="margin-top:8px"><label>Fontes de renda do cônjuge</label>
-      <div class="chips renda f_cjrendas"><span class="chip" data-v="clt">CLT</span><span class="chip" data-v="publico">Func. público</span><span class="chip" data-v="aposentado">Aposentado</span><span class="chip" data-v="empresario">Empresário</span><span class="chip" data-v="autonomo">Autônomo</span><span class="chip" data-v="rural">Produtor rural</span><span class="chip" data-v="locador">Locador</span><span class="chip" data-v="corretor">Corretor HS</span></div>
+      <div class="chips renda f_cjrendas"><span class="chip" data-v="clt">CLT</span><span class="chip" data-v="publico">Func. público</span><span class="chip" data-v="aposentado">Aposentado</span><span class="chip" data-v="empresario">Empresário</span><span class="chip" data-v="autonomo">Autônomo</span><span class="chip" data-v="rural">Produtor rural</span><span class="chip" data-v="locador">Locador</span><span class="chip" data-v="corretor">Corretor HS</span><span class="chip" data-v="exterior">Residente no exterior</span></div>
       <select class="f_cjempregime hide" style="margin-top:8px"><option value="simples">Empresa do cônjuge: Simples Nacional</option><option value="simei">Empresa do cônjuge: MEI / SIMEI</option><option value="outro">Empresa do cônjuge: Lucro Presumido / Real</option></select>
     </div>
   </div>`;
@@ -1274,7 +1297,7 @@ function addAnu(){
 
 /* ================= TEXTOS-BASE DE DOCUMENTOS ================= */
 const T = {
-  residencia: ['Comprovante de residência','Arquivo digital datado de no máximo 30 dias.'],
+  residencia: ['Comprovante de residência','Conta fixa emitida nos últimos 30 dias, como água, luz, internet, gás, condomínio ou telefone fixo. Se não estiver no nome do cliente, do cônjuge ou dos pais, enviar também uma declaração do titular da conta.'],
   cnh: ['CNH digital','Arquivo exportado do aplicativo e dentro da validade.'],
   dados: ['Dados pessoais','Informar telefone, e-mail e profissão.'],
   dps: ['Declaração de saúde','Será emitida pela Redecon e encaminhada para assinatura do consorciado.'],
@@ -1338,7 +1361,7 @@ function slideComoFuncionaVeic(papel){
 }
 const RENDA = {
   clt: [
-    ['CTPS digital','Arquivo obtido no aplicativo Carteira de Trabalho Digital, emitido em até 15 dias.'],
+    ['CTPS digital','Arquivo obtido no aplicativo Carteira de Trabalho Digital, emitido em até 15 dias. O contrato de trabalho precisa ter no mínimo 6 meses (a troca de empresa é aceita se o intervalo entre a saída e a nova entrada não passar de 30 dias).'],
     ['Extrato do FGTS','Do emprego atual e atualizado (emitido em até 15 dias), obtido em aplicativo ou site.'],
     ['Holerites','Dos últimos 3 meses. Se tiver horas extras, comissões, gratificações ou qualquer valor adicional, enviar dos últimos 6 meses.'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
@@ -1350,27 +1373,27 @@ const RENDA = {
     ['Extrato bancário','Encaminhar o extrato dos últimos 6 meses de Pessoa Física, caso necessário.'],
   ],
   aposentado: [
-    ['Aposentadoria','Extrato do benefício dos últimos 3 meses, constando os dados do cliente, a espécie do benefício e o valor líquido. Alternativa: carta de concessão acompanhada dos extratos bancários dos últimos 3 meses.'],
+    ['Aposentadoria, pensão ou auxílio','Extrato do benefício dos últimos 3 meses, constando os dados do cliente, a espécie do benefício e o valor líquido. Alternativa: carta de concessão acompanhada dos extratos bancários dos últimos 3 meses. O BPC/LOAS não é aceito como renda, por ser um benefício assistencial.'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
   ],
   empresario_simples: [
-    ['DEFIS','Encaminhar a Declaração e o Recibo da DEFIS do último ano, para empresa do Simples Nacional. São 2 documentos.'],
+    ['DEFIS','Encaminhar a Declaração e o Recibo da DEFIS do último ano, para empresa do Simples Nacional. São 2 documentos. A empresa precisa ter no mínimo 1 ano de abertura.'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
-    ['Extrato bancário','Encaminhar o extrato dos últimos 6 meses de Pessoa Física.'],
+    ['Extrato bancário','Somente se não for possível apresentar os documentos acima: extrato dos últimos 6 meses. O envio não garante a aceitação, que depende da análise.'],
   ],
   empresario_simei: [
-    ['Declaração do SIMEI','Do último ano, ou notas de prestação de serviços dos últimos 6 meses.'],
+    ['Declaração do SIMEI','Do último ano, ou notas de prestação de serviços dos últimos 6 meses. A empresa precisa ter no mínimo 1 ano de abertura.'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
-    ['Extrato bancário','Encaminhar o extrato dos últimos 6 meses de Pessoa Física.'],
+    ['Extrato bancário','Somente se não for possível apresentar os documentos acima: extrato dos últimos 6 meses. O envio não garante a aceitação, que depende da análise.'],
   ],
   empresario_outro: [
-    ['DECORE','De pró-labore e/ou distribuição de lucros dos últimos 3 meses, destinado à HS Consórcios e feito por contador com registro no CFC, no estado de residência do consorciado.'],
+    ['DECORE','De pró-labore e/ou distribuição de lucros dos últimos 3 meses, destinado à HS Consórcios e feito por contador com registro no CFC, no estado de residência do consorciado ou da sede da empresa. A empresa precisa ter no mínimo 1 ano de abertura.'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
-    ['Extrato bancário','Encaminhar o extrato dos últimos 6 meses de Pessoa Física.'],
+    ['Extrato bancário','Somente se não for possível apresentar os documentos acima: extrato dos últimos 6 meses. O envio não garante a aceitação, que depende da análise.'],
   ],
   autonomo: [
-    ['Comprovação de renda de autônomo','Enviar UMA das opções: DECORE de prestação de serviços/honorários/comissões dos últimos 3 meses (contador com registro no CFC); Notas fiscais de frete dos últimos 6 meses; RPA dos últimos 6 meses com comprovantes de quitação mensal; Extrato de aplicativo (Uber/99 etc.) dos últimos 6 meses; ou Contrato de prestação de serviços com prazo válido, acompanhado dos extratos bancários que confirmam os recebimentos.'],
-    ['Declaração de trabalho autônomo','Preenchida e assinada de forma simples (a punho ou digital pelo GOV, ICP-Brasil ou e-Notariado).'],
+    ['Comprovação de renda de autônomo','Enviar UMA das opções: DECORE de prestação de serviços, honorários ou comissões dos últimos 3 meses, destinado à HS Consórcios (contador com registro no CFC, no estado de residência); notas de frete ou conhecimento de transporte dos últimos 6 meses; RPA dos últimos 6 meses com os comprovantes de quitação mensal (vale só se os pagamentos foram feitos dentro do mês de competência); extrato de aplicativo (Uber/99 etc.) dos últimos 6 meses; ou contrato de prestação de serviços com prazo válido e assinaturas reconhecidas em cartório ou com certificado digital, acompanhado dos extratos bancários dos últimos 6 meses.'],
+    ['Declaração de trabalho autônomo','Obrigatória junto com a renda. Preenchida e assinada com certificado digital (ICP-Brasil).'],
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
     ['Extrato bancário','Dos últimos 6 meses, aceito como complemento de renda junto à documentação formal.'],
   ],
@@ -1379,65 +1402,108 @@ const RENDA = {
     ['Declaração de IR','Encaminhar a Declaração mais o Recibo (caso declare).'],
   ],
   locador: [
-    ['Contrato de locação','Com prazo de locação válido e assinaturas reconhecidas por autenticidade ou assinado digitalmente (ICP-Brasil, e-Notariado ou GOV).'],
-    ['Matrícula do imóvel locado','Em nome do consorciado.'],
+    ['Contrato de locação','Com prazo de vigência válido e assinaturas reconhecidas em cartório ou com certificado digital.'],
+    ['Matrícula do imóvel locado','Em nome do consorciado. Dispensada se o imóvel estiver declarado no Imposto de Renda.'],
     ['Extratos bancários','Dos últimos 6 meses, comprovando os pagamentos recebidos. Alternativa: Declaração de IR constando a matrícula do imóvel e o valor da locação + recibo de entrega + contrato de locação.'],
   ],
   corretor: [
     ['Relatório de comissões','Dos últimos 6 meses (emitido internamente).'],
   ],
+  exterior: [
+    ['Contrato de trabalho','Em vigor e assinado digitalmente. Enviar o original, sem tradução.'],
+    ['Extrato bancário','Dos últimos 6 meses, comprovando o recebimento da remuneração mensal.'],
+    ['Declaração de IR do país de residência','Declaração de imposto de renda do país onde mora, junto com o recibo de entrega. A aprovação do crédito depende da avaliação completa do cadastro e da garantia.'],
+  ],
 };
 /* ---- VEÍCULO: nomes, documentos por tipo/condição, custas e pagamento ---- */
-const BEM_LABEL = {automovel:'automóvel', moto:'moto', pesado:'veículo pesado', agricola:'maquinário agrícola', nautico:'bem náutico'};
+const BEM_LABEL = {automovel:'automóvel', moto:'moto', pesado:'veículo pesado', agricola:'maquinário agrícola', construcao:'maquinário para construção', nautico:'bem náutico', aeronave:'aeronave', solar:'energia solar'};
 const VEIC_DOCS = {
   detran_usado: [
     ['CRLV digital','Arquivo exportado do aplicativo (não pode ser foto).'],
     ['Fotos do veículo','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
-    ['Dados bancários','Foto do cartão, print da conta ou talão de cheque com: nome do vendedor/procurador, banco, agência e número da conta. Se for conta conjunta, informar o titular.'],
+    ['Dados bancários do vendedor','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta. Se for conta conjunta, informar o titular.'],
     ['Valor da negociação','Informar o valor de compra e venda, igual ao que será preenchido no documento ou na NF.'],
     ['Dados do vendedor','Informar telefone (com WhatsApp), profissão e e-mail.'],
-    ['Procuração','Caso o veículo tenha procuração, encaminhar uma cópia desmaterializada (autenticada digitalmente).'],
+    ['Procuração','Se houver procurador: procuração com poderes para receber valores, assinada com certificado ICP-Brasil, pelo e-Notariado ou a punho com firma reconhecida por autenticidade. Enviar desmaterializada (autenticada digitalmente).'],
   ],
   detran_novo: [
-    ['Proposta de compra','Constando marca, modelo, ano de fabricação/modelo, chassi, cor, combustível e valor da NF.'],
-    ['Fotos do veículo','3 fotos — frente, traseira e chassi.'],
-    ['Dados bancários do fornecedor','Foto do cartão, print da conta ou cabeçalho do extrato com: nome, banco, agência e conta — ou informar se o pagamento será por boleto.'],
-    ['Formulário do vendedor/procurador','Devidamente preenchido.'],
+    ['Proposta de compra','Constando modelo, ano de fabricação/modelo, cor, combustível, acessórios e opcionais incluídos, chassi, valor total da nota fiscal, dados cadastrais e bancários do emissor da nota fiscal (para o depósito) e nome e CPF do consorciado.'],
+    ['Fotos do veículo','3 fotos — frente, traseira e número do chassi.'],
+    ['Dados bancários do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail, para o formulário de dados complementares da administradora (placa e número para vistoria online não se aplicam ao 0km).'],
+  ],
+  /* agrícola, construção e náutico: Guia do Contemplado — Veículos (HS, Portal de Corretores, dez/2026), p. 8 a 10 */
+  agricola_novo: [
+    ['Proposta de compra','Constando chassi, fabricante, modelo, cor, ano-modelo, ano de fabricação, valor da negociação e os dados do consorciado (nome e CPF).'],
+    ['Fotos do maquinário','4 fotos — frente, traseira e das duas laterais.'],
+    ['Dados bancários do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
     ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
   ],
-  agricola_novo: [
-    ['Proposta de compra','Constando as características, modelo, ano e cor.'],
-    ['Fotos do maquinário','3 fotos — 2 do maquinário e 1 do número de identificação.'],
-    ['Dados bancários do vendedor','Foto do cartão, print da conta ou cabeçalho do extrato com: nome, banco, agência e conta.'],
-    ['Nota fiscal','Arquivo digitalizado.'],
-  ],
   agricola_usado: [
-    ['Registro oficial do RENAGRO','Arquivo em PDF.'],
-    ['Nota fiscal de aquisição','Pelo vendedor atual (quando houver).'],
+    ['Documento de registro oficial','Registro do maquinário no RENAGRO, em PDF.'],
+    ['Carta de avaliação','Solicitar em uma loja autorizada da marca do maquinário. Deve trazer a identificação completa da máquina, as características técnicas, o valor da cotação e a assinatura do avaliador.'],
     ['Fotos do maquinário','4 fotos — frente, traseira e das duas laterais.'],
-    ['Carta de avaliação','Emitida pelo fabricante ou vendedor autorizado.'],
-    ['Certidão Negativa de Penhor','Arquivo digitalizado.'],
-    ['Dados bancários do vendedor','Foto do cartão, print da conta ou cabeçalho do extrato com: nome, banco, agência e conta.'],
+    ['Dados bancários do vendedor','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
+  ],
+  construcao_novo: [
+    ['Proposta de compra','Constando modelo, marca, ano de fabricação/modelo, cor, combustível, acessórios e opcionais incluídos, chassi, valor total da nota fiscal e os dados cadastrais do emissor da nota fiscal e do consorciado (nome e CPF).'],
+    ['Fotos do maquinário','4 fotos — frente, traseira e das duas laterais.'],
+    ['Dados bancários do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
+  ],
+  construcao_usado: [
+    ['Certidão negativa de penhor','Comprova que o bem não tem alienação.'],
+    ['CRLV ou nota fiscal','Documento do maquinário em nome do vendedor.'],
+    ['Fotos do maquinário','4 fotos — frente, traseira e das duas laterais.'],
+    ['Carta de avaliação','Solicitar em uma loja autorizada da marca do maquinário. Deve trazer a identificação completa da máquina, as características técnicas, o valor da cotação e a assinatura do avaliador.'],
+    ['Dados bancários do vendedor ou do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
   ],
   nautico_novo: [
-    ['Proposta de compra','Constando o modelo e a revendedora.'],
-    ['Fotos','Para confirmação do modelo.'],
-    ['Dados bancários do vendedor','Foto do cartão, print da conta ou cabeçalho do extrato com: nome, banco, agência e conta.'],
-    ['Nota fiscal','Arquivo digitalizado.'],
+    ['Proposta de compra','Constando número de série/casco, número do motor, fabricante, valor da negociação, ano de fabricação, ano-modelo, cor, combustível e os dados do consorciado (nome e CPF).'],
+    ['Fotos da embarcação','Frente, traseira, laterais e número de série/casco.'],
+    ['Dados bancários do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
   ],
   nautico_usado: [
+    ['Carta de avaliação','Solicitar em uma loja autorizada da marca do bem náutico. Deve trazer modelo, versão, características técnicas, valor da cotação e assinatura do avaliador.'],
     ['Título de Inscrição de Embarcação (TIE)','Em nome do proprietário atual.'],
-    ['Fotos','Para confirmação do modelo.'],
-    ['Carta de avaliação','Emitida por avaliador credenciado.'],
-    ['Dados bancários do vendedor','Foto do cartão, print da conta ou cabeçalho do extrato com: nome, banco, agência e conta.'],
+    ['Fotos da embarcação','4 fotos — frente, traseira e das duas laterais.'],
+    ['Dados bancários do vendedor','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados do vendedor','Informar telefone (com WhatsApp) e e-mail.'],
+  ],
+  /* aeronave e energia solar: Guia do Contemplado — Veículos, p. 11 */
+  aeronave: [
+    ['Certificado de Matrícula (CM)','Comprova o registro da aeronave.'],
+    ['Certificado de Aeronavegabilidade (CA)','Atesta que a aeronave está apta para voar.'],
+    ['Matrícula do imóvel de garantia','Matrícula atualizada do imóvel de sua propriedade que será alienado. Os demais documentos do imóvel são pedidos depois da análise de viabilidade.'],
+  ],
+  solar: [
+    ['Projeto de instalação','Em seu nome, aprovado pela concessionária de energia, contemplando a forma de instalação.'],
+    ['Notas fiscais das placas e do inversor','Em seu nome.'],
+    ['Dados bancários do fornecedor','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['CRLV do veículo de garantia','Veículo de sua propriedade, apto para alienação. Arquivo exportado do aplicativo (não pode ser foto).'],
+    ['Fotos do veículo de garantia','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
   ],
 };
 function veicKey(bem, cond){
-  if(bem==='agricola') return 'agricola_'+cond;
-  if(bem==='nautico') return 'nautico_'+cond;
+  if(bem==='aeronave'||bem==='solar') return bem;
+  if(bem==='agricola'||bem==='nautico'||bem==='construcao') return bem+'_'+cond;
   return 'detran_'+cond;
 }
+const BEM_SEM_COND = ['aeronave','solar'];   /* não têm usado/0km */
+const BEM_DETRAN = ['automovel','moto','pesado'];
+/* custos após a aprovação (Guia do Contemplado — Veículos, p. 5) */
+const CUSTAS_GUIA = {
+  gravame:['Taxa de gravame','Valor cobrado conforme o estado indicado para a inclusão do gravame.'],
+  vistoria:['Vistoria online','Valor conforme o porte do veículo.'],
+  seguro:['Seguro de vida','Taxa calculada sobre o saldo devedor e cobrada mensalmente.'],
+  externas:['Custas externas','Despesas relacionadas à documentação.'],
+};
 function veicCustas(bem, cond){
+  if(bem==='construcao'||bem==='solar') return [CUSTAS_GUIA.gravame, CUSTAS_GUIA.vistoria, CUSTAS_GUIA.seguro, CUSTAS_GUIA.externas];
+  if(bem==='aeronave') return [CUSTAS_GUIA.seguro, ['Custas externas','Despesas relacionadas à documentação e ao registro da alienação do imóvel de garantia.']];
   if(bem==='agricola'||bem==='nautico'){
     if(bem==='agricola') return [
       ['Registro do contrato de alienação fiduciária','Contrato com reconhecimento por autenticidade em cartório (3 vias físicas), registrado no Cartório de Registro de Títulos e Documentos.'],
@@ -1507,6 +1573,96 @@ function veicInfoTransf(){
     ['Gravame e transferência','Com o cadastro aprovado, o gravame é incluído em nome do novo titular e o veículo fica liberado para a transferência no DETRAN. Concluída a transferência, a administradora finaliza o processo.'],
   ];
 }
+/* ===== Condições de aceitação por tipo de bem — Guia do Contemplado — Veículos (HS, Portal de Corretores, dez/2026) ===== */
+const COND_INPC = ['Alienação do próprio bem','Permitida somente nos grupos com reajuste pelo INPC ou pelo IPCA. Nos demais grupos, o faturamento é feito mediante uma garantia alternativa apta (outro veículo em nome do consorciado).'];
+const COND_VALOR = ['Conservação e valor','O bem deve estar em perfeitas condições de conservação e uso, com cotação igual ou superior ao saldo devedor das cotas envolvidas na operação.'];
+function veicCondicoes(bem){
+  if(bem==='automovel'||bem==='moto') return [['Idade do veículo','Até 10 anos de uso, contados pelo ano-modelo. De 11 a 15 anos, somente com um avalista apto ou com uma garantia alternativa em nome do consorciado que atenda a todos os requisitos.'], COND_VALOR];
+  if(bem==='pesado') return [['Idade do veículo','Até 15 anos de uso, contados pelo ano-modelo. De 16 a 18 anos, somente com um avalista apto ou com uma garantia alternativa em nome do consorciado que atenda a todos os requisitos.'], ['Carta de avaliação','Em alguns casos, a administradora pode pedir uma carta de avaliação em etapa posterior.'], COND_VALOR];
+  if(bem==='agricola') return [['Idade e registro','No máximo 5 anos de uso, com registro no RENAGRO. Para bens 0km, o registro é exigido após a aprovação do cadastro.'], ['Bens aceitos','Tratores agrícolas, colheitadeiras de grãos ou de cana e pulverizadores autopropelidos. Implementos agrícolas não são aceitos.'], COND_INPC, COND_VALOR];
+  if(bem==='construcao') return [['Idade','No máximo 5 anos de uso.'], ['Bens aceitos','Escavadeiras, pás carregadeiras, retroescavadeiras, tratores de esteira, carregadeiras, minicarregadeiras e miniescavadeiras.'], COND_INPC, COND_VALOR];
+  if(bem==='nautico') return [['Tamanho','A embarcação deve medir de 15 a 30 pés.'], ['Idade e registro','No máximo 5 anos de uso, com registro na Capitania dos Portos. Para bens 0km, o registro é exigido após a aprovação do cadastro.'], COND_INPC, COND_VALOR];
+  if(bem==='aeronave') return [['Bens aceitos','Aviões e helicópteros de pequeno e médio porte.'], ['Garantia','Para faturar uma aeronave, é necessário apresentar um imóvel de sua propriedade para alienação.']];
+  if(bem==='solar') return [['Garantia','É obrigatório apresentar um veículo de sua propriedade apto para alienação.'], ['Titularidade do terreno','O terreno deve estar em seu nome ou no nome do seu cônjuge. Se estiver no nome do cônjuge, envie também a certidão de casamento ou a escritura de união estável.']];
+  return [];
+}
+/* ===== Quitação de financiamento — veículo (Checklist Quitação, HS 10/11/2026 + Guia do Contemplado — Veículos, p. 3) ===== */
+function veicDocsQuitacao(modoQ){
+  const fin = [
+    ['Extrato atualizado da dívida','Emitido pela financeira.'],
+    ['Contrato de financiamento','Cópia do contrato com a financeira.'],
+    ['CRLV em nome do consorciado','Arquivo exportado do aplicativo (não pode ser foto). O financiamento e o veículo precisam estar em seu nome.'],
+    ['Fotos do veículo','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
+  ];
+  if(modoQ==='direto') return fin.concat([
+    ['CRLV do veículo de garantia','Garantia alternativa: outro veículo em nome do consorciado, apto para alienação. Arquivo exportado do aplicativo.'],
+    ['Fotos do veículo de garantia','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
+  ]);
+  return fin;
+}
+function veicInfoQuitacao(modoQ){
+  if(modoQ==='direto') return [
+    ['Pagamento direto à financeira','A administradora paga a quitação diretamente à instituição financeira, condicionado à apresentação de uma garantia alternativa apta.'],
+    ['Garantia alternativa','O veículo de garantia fica alienado à administradora, com os mesmos custos da aquisição.'],
+  ];
+  return [
+    ['Reembolso da quitação','Você quita o financiamento e o valor é reembolsado na sua conta.'],
+    ['Após a aprovação','Serão solicitados o extrato zerado da dívida e o comprovante do pagamento realizado à financeira.'],
+  ];
+}
+function veicCustasQuitacao(){ return [CUSTAS_GUIA.gravame, ['Vistoria digital do veículo','Valor de R$ 50,00 para veículos leves e de R$ 100,00 para demais veículos, no mesmo boleto do gravame.']]; }
+/* ===== Substituição de garantia — veículo (Checklist e formulário, HS 19 e 20/10/2026) ===== */
+const DADOS_COMPL_SUBST = ['Dados complementares','Informar o telefone para a vistoria online e o seu WhatsApp. Se o processo anterior tinha fiador, informar também o WhatsApp dele e do cônjuge.'];
+function veicDocsSubst(cond){
+  if(cond==='novo') return [
+    ['Proposta de compra','Constando modelo, ano de fabricação/modelo, cor, combustível, acessórios e opcionais incluídos, chassi, valor total da nota fiscal e os dados cadastrais do consorciado (nome e CPF).'],
+    ['Fotos do veículo','3 fotos — frente, traseira e número do chassi.'],
+    DADOS_COMPL_SUBST,
+  ];
+  return [
+    ['CRLV do novo veículo','Arquivo exportado do aplicativo (não pode ser foto).'],
+    ['Fotos do veículo','4 fotos — frente e traseira com a placa legível — e das duas laterais.'],
+    DADOS_COMPL_SUBST,
+  ];
+}
+function veicInfoSubst(cond){
+  const c = [
+    ['Antes de começar','As parcelas do consórcio precisam estar em dia e o veículo hoje alienado precisa estar em seu nome.'],
+    ['Nova garantia','O novo veículo deve atender a todos os requisitos (idade, conservação e valor igual ou superior ao saldo devedor).'],
+    ['Como funciona','Análise do novo veículo, aprovação, alienação e inclusão do gravame. Concluída a transferência no DETRAN, a administradora libera o veículo anterior.'],
+  ];
+  if(cond==='novo') c.push(['Veículo 0km','O veículo precisa estar emplacado.']);
+  return c;
+}
+/* ===== Faturamento de cota já quitada (Checklist e formulário, HS 03/11/2026) ===== */
+function veicDocsQuitada(cond){
+  if(cond==='novo') return [
+    ['Proposta de compra','Constando modelo, ano de fabricação/modelo, cor, combustível, acessórios e opcionais incluídos, chassi, valor total da nota fiscal, dados cadastrais e bancários do emissor da nota fiscal (para o depósito) e nome e CPF do consorciado.'],
+    ['Dados bancários do emissor da nota fiscal','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Dados complementares','Informar o seu WhatsApp.'],
+  ];
+  return [
+    ['Documento do veículo','CRLV, ATPV-e ou DUT.'],
+    ['Dados bancários do vendedor','Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome e/ou CPF/CNPJ do favorecido, banco, agência e número da conta.'],
+    ['Procuração','Se houver procurador: procuração com poderes para receber valores, assinada com certificado ICP-Brasil, pelo e-Notariado ou a punho com firma reconhecida por autenticidade. Enviar desmaterializada.'],
+    ['Dados complementares','Informar o valor a preencher no ATPV-e ou DUT, o seu WhatsApp e o WhatsApp do vendedor ou do procurador.'],
+  ];
+}
+function veicInfoQuitada(cond){
+  return [
+    ['Cota quitada','Como a cota já está quitada, a administradora pede apenas os documentos do bem e os dados complementares.'],
+    ['Pagamento','O pagamento ao '+(cond==='novo'?'fornecedor':'vendedor')+' é agendado depois da conferência de todas as exigências do processo.'],
+  ];
+}
+function veicCustasQuitada(cond){
+  return cond==='novo' ? [['Emplacamento','Taxa paga pelo consorciado para o emplacamento do veículo 0km.']]
+                       : [['Transferência no DETRAN','Taxa paga pelo consorciado para a transferência do veículo para o seu nome.']];
+}
+/* rótulos das utilizações de veículo (checklist, lista de processos e Gestão) */
+const V_UTZ_LABEL = {aquisicao:'Aquisição', reembolso:'Reembolso de aquisição', transf_bem:'Transferência com bem entregue', quitacao:'Quitação de financiamento', subst:'Substituição de garantia', quitada:'Faturamento de cota já quitada'};
+/* utilizações que só valem para veículos registrados no DETRAN (automóvel, moto, pesado) */
+const V_UTZ_SO_DETRAN = ['reembolso','transf_bem','quitacao','subst','quitada'];
+
 /* Reembolso de aquisição (veículo) — regra HS: e-mail Contemplação de Veículos 08/10/2026 + confirmação interna 09/10/2026.
    0km: ainda não confirmado com a HS (aviso no formulário). Agrícola/náutico: não mapeado, não gera. */
 function veicDocsReembolso(cond){
@@ -1532,6 +1688,9 @@ function veicPagamentoReembolso(cond){
   return c;
 }
 function veicPagamento(bem, cond){
+  if(bem==='solar') return [['Condição de pagamento','O pagamento ao fornecedor será feito somente após a alienação fiduciária do veículo de garantia e a realização de nova vistoria junto ao DETRAN.']];
+  if(bem==='aeronave') return [['Análise de viabilidade','Antes da abertura do processo, a administradora analisa os documentos da aeronave e do imóvel de garantia.'],['Condição de pagamento','O pagamento é agendado depois da conferência de todas as exigências do processo e da alienação do imóvel de garantia.']];
+  if(bem==='construcao') return [['Condição de pagamento','O pagamento é agendado depois da conferência de todas as exigências do processo e da formalização da garantia.']];
   if(bem==='agricola'&&cond==='usado') return [['Condição de pagamento','O pagamento ao vendedor será realizado somente após a conclusão do registro no Cartório de Registro de Títulos e Documentos, a emissão da Certidão Positiva de Penhor e o RENAGRO em nome do consorciado.']];
   if(bem==='nautico'&&cond==='usado') return [['Condição de pagamento','O pagamento ao vendedor será realizado somente após o TIE em nome do consorciado e a alienação fiduciária registrada em nome da HS ADM de Consórcios LTDA — CNPJ 73.516.106/0001-16.']];
   if(cond==='novo') return [['Condição de pagamento','O pagamento ao fornecedor será realizado após a formalização da garantia e a inclusão do gravame, mediante a nota fiscal. O prazo é de até 48 horas úteis.']];
@@ -1540,10 +1699,13 @@ function veicPagamento(bem, cond){
     ['Transferência no DETRAN','Se não for possível o pagamento por comunicado de venda, ele somente será realizado após a transferência finalizada no sistema do DETRAN e o gravame incluído. O prazo é de até 48 horas úteis após a confirmação.'],
   ];
 }
+/* Guia do Contemplado — Veículos (HS): casado ou em união estável → CNH do cônjuge sempre; certidão de casamento
+   ou escritura de união estável só quando a renda do cônjuge é usada (opts.cjRenda). Sem a flag (sócios, avulso), pede a certidão. */
 function docsPessoaisVeic(ec, opts={}){
   const d=[];
-  if(ec==='casado'){ d.push(T.casamento); }
-  else if(ec==='solteiro_ue'){ d.push(['Certidão de estado civil','Enviar certidão de nascimento ou de casamento com averbação do divórcio.'], T.escUE); }
+  const cjDoc = opts.cjRenda!==false;
+  if(ec==='casado'){ if(cjDoc) d.push(T.casamento); }
+  else if(ec==='solteiro_ue'){ if(cjDoc) d.push(T.escUE); }
   else if(ec==='divorciado'){ d.push(T.casDiv); }
   else if(ec==='viuvo'){ d.push(T.casObito); }
   d.push(T.cnh, T.residencia);
@@ -1554,13 +1716,13 @@ function docsPessoaisVeic(ec, opts={}){
 }
 
 const PJ_RENDA = {
-  simples: [ ['PGDAS','Dos últimos 12 meses.'] ],
+  simples: [ ['PGDAS','Dos últimos 13 meses.'] ],
   simei: [ ['Declaração do SIMEI','Do último ano, ou notas de prestação de serviços dos últimos 6 meses.'] ],
   outro: [
-    ['Balanço Patrimonial','Dos últimos 2 anos, com assinatura digital do contador.'],
-    ['DRE (Demonstração do Resultado do Exercício)','Dos últimos 2 anos, com assinatura digital do contador.'],
-    ['Balancete','De todos os meses do ano corrente, com assinatura digital do contador.'],
-    ['Relatório de faturamento','Dos últimos 12 meses, com assinatura digital do contador.'],
+    ['Balanço Patrimonial','Dos últimos 2 anos, com assinatura digital do contador ou código de verificação.'],
+    ['DRE (Demonstração do Resultado do Exercício)','Dos últimos 2 anos, com assinatura digital do contador ou código de verificação.'],
+    ['Balancete','De todos os meses do ano corrente, com assinatura digital do contador ou código de verificação.'],
+    ['Relatório de faturamento','Dos últimos 12 meses, com assinatura digital do contador ou código de verificação.'],
   ],
 };
 
@@ -2284,11 +2446,13 @@ window.addEventListener('resize', termoAjustarAltura);
    Passa o que o processo já tem: consorciado, fiador (devedor solidário) e cônjuge, procurador, placa, e o que foi
    anotado na conferência dos cards "Dados ..." (telefone, e-mail, banco, agência, conta, sócio administrador).
    Chave temporária, apagada ao ler. Nome e CPF/CNPJ do vendedor de veículo não ficam no checklist: digitar lá. */
-function dcompDisponivel(){ return (chipVals('emissao')[0]||'completo')!=='avulso' && (chipVals('modo')[0]||'imovel')==='veiculo' && !((chipVals('v_utz')[0]||'aquisicao')==='transf_bem'); }   /* transferência com bem entregue: sem favorecido (não há pagamento) */
+function dcompDisponivel(){ return (chipVals('emissao')[0]||'completo')!=='avulso' && (chipVals('modo')[0]||'imovel')==='veiculo'; }
+/* variante do formulário da HS: transferência, substituição e cota quitada têm formulário próprio (Portal de Corretores, out e nov/2026) */
+function dcompVariante(){ const u = chipVals('v_utz')[0]||'aquisicao'; return u==='transf_bem' ? 'transf' : u==='subst' ? 'subst' : u==='quitada' ? 'quitada' : 'completo'; }
 function dcompMostrarAba(){ document.querySelector('nav.tabs button[data-t=dcomp]').classList.remove('hide'); }
 function dcompCarregar(recarregar){
   const fr = document.getElementById('dcomp_frame');
-  if(recarregar || !fr.getAttribute('src')){ fr.src = 'dados-complementares-redecon.html?embed=1&t=' + Date.now(); fr.dataset.proc = PROC_ATUAL || ''; }
+  if(recarregar || !fr.getAttribute('src') || fr.dataset.var !== dcompVariante()){ fr.src = 'dados-complementares-redecon.html?embed=1&var=' + dcompVariante() + '&t=' + Date.now(); fr.dataset.proc = PROC_ATUAL || ''; fr.dataset.var = dcompVariante(); }
   dcompAjustarAltura();
 }
 function dcompAjustarAltura(){
@@ -2319,7 +2483,8 @@ function dcompGravarPrefill(silencioso){
   if(!dcompDisponivel()){ if(!silencioso) alert('Os Dados complementares são do processo de veículo.'); return false; }
   const g = id => document.getElementById(id);
   const docDe = nome => { if(!nome) return ''; const p = NEG.pessoas.find(x => mesmoNome(x.nome, nome)); return p ? (p.cpf || '') : ''; };
-  const reemb = (chipVals('v_utz')[0]||'aquisicao')==='reembolso';
+  const vu = chipVals('v_utz')[0]||'aquisicao';
+  const reemb = vu==='reembolso' || (vu==='quitacao' && (chipVals('v_quit')[0]||'reembolso')==='reembolso');
   const pj = (chipVals('c_tipo')[0]||'pf')==='pj';
   const cNome = pj ? g('pj_nome').value.trim() : (g('c_nome').value.trim() || g('p_nome').value.trim());
   const cDados = confDadosDe(pj ? /^dados da empresa/ : /^dados (pessoais|do novo titular)/, cNome) || {};
@@ -2339,7 +2504,9 @@ function dcompGravarPrefill(silencioso){
   const placa = ((g('v_id').value || '').toUpperCase().match(/\b[A-Z]{3}-?\d[A-Z0-9]\d{2}\b/) || [''])[0];
   const d = {
     fav: reemb ? 'consorciado' : 'vendedor', fontes,
-    cNome, cTel: cDados.tel || '',
+    var: dcompVariante(), qcond: chipVals('v_cond')[0]||'usado',
+    gc: [g('p_grupo').value.trim(), g('p_cota').value.trim()].filter(Boolean).join('/'),
+    cNome, cTel: cDados.tel || '', cEmail: cDados.email || '',
     fia: !!dv, fiNome, fiTel: (fiNome && (confDadosDe(/^dados pessoais/, fiNome)||{}).tel) || '',
     fcj: !!fcNome, fcNome, fcTel: (fcNome && (confDadosDe(/^dados pessoais/, fcNome)||{}).tel) || '',
     soc: temProc || g('v_vendpj').checked, sNome: vDados.socio || '', sCpf: vDados.socioCpf || '',
@@ -2389,6 +2556,7 @@ function dpsGravarPrefill(silencioso){
 /* DPS só existe para PF ou PJ que optou pelo seguro (Termo de indicação de sócio + DPS do sócio). */
 function dpsDisponivel(){
   if((chipVals('emissao')[0]||'completo')==='avulso') return false;
+  if((chipVals('modo')[0]||'imovel')==='veiculo' && ['quitada','subst'].includes(chipVals('v_utz')[0]||'aquisicao')) return false;   /* checklists da HS dessas operações não pedem DPS */
   if((chipVals('c_tipo')[0]||'pf')==='pf') return true;
   return document.getElementById('pj_seguro').value==='incluir';
 }
@@ -2649,11 +2817,20 @@ function gerarVeiculo(){
   const gcTxt = (grupoC||cotaC) ? `Grupo ${grupoC||'—'} — Cota ${cotaC||'—'}` : '';
   const credTxt = (dataC||valorC) ? `Crédito${dataC?' em '+dataC:''}${valorC?' — '+MoedaBR.rs(valorC):''}` : '';
   const creditoLinha = [gcTxt, credTxt].filter(Boolean).join(' · ');
-  const reemb = (chipVals('v_utz')[0]||'aquisicao')==='reembolso';
-  const transf = (chipVals('v_utz')[0]||'aquisicao')==='transf_bem';
-  if(reemb && (bem==='agricola'||bem==='nautico')){ alert('Reembolso de '+BEM_LABEL[bem]+' ainda não está mapeado com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos e a forma de pagamento antes.'); return; }
-  if(transf && (bem==='agricola'||bem==='nautico')){ alert('Transferência com bem entregue de '+BEM_LABEL[bem]+' ainda não está mapeada com a HS — o checklist não gera esse caso.\n\nConfirme com a HS os documentos antes.'); return; }
-  const titulo = transf ? 'Transferência com bem entregue — '+BEM_LABEL[bem] : (reemb?'Reembolso de aquisição de ':'Aquisição de ')+BEM_LABEL[bem];
+  const vutz = chipVals('v_utz')[0]||'aquisicao';
+  const reemb = vutz==='reembolso';
+  const transf = vutz==='transf_bem';
+  const quit = vutz==='quitacao', subst = vutz==='subst', quitada = vutz==='quitada';
+  const modoQ = chipVals('v_quit')[0]||'reembolso';
+  if(V_UTZ_SO_DETRAN.includes(vutz) && !BEM_DETRAN.includes(bem)){ alert(V_UTZ_LABEL[vutz]+' de '+BEM_LABEL[bem]+': os materiais da HS (checklists e Guia do Contemplado — Veículos) tratam essa operação só para automóvel, moto e veículo pesado.\n\nPara '+BEM_LABEL[bem]+', confirme com a HS os documentos antes.'); return; }
+  const consRecebe = reemb || (quit && modoQ==='reembolso');   /* o crédito é pago ao consorciado */
+  const semDPS = quitada;   /* cota quitada: sem saldo devedor, sem seguro */
+  const semRendaUtz = subst || quitada;   /* checklists da HS dessas operações pedem só os documentos do bem */
+  const titulo = transf ? 'Transferência com bem entregue — '+BEM_LABEL[bem]
+    : quit ? 'Quitação de financiamento — '+BEM_LABEL[bem]
+    : subst ? 'Substituição de garantia — '+BEM_LABEL[bem]
+    : quitada ? 'Faturamento de cota já quitada — '+BEM_LABEL[bem]
+    : (reemb?'Reembolso de aquisição de ':'Aquisição de ')+BEM_LABEL[bem];
   const dadosTransf = d => (transf && d===T.dados) ? T.dadosNovoTitularVeic : d;   /* novo titular: dados do termo no lugar de "Dados pessoais" */
 
   let html = '';
@@ -2665,14 +2842,16 @@ function gerarVeiculo(){
   if(transf) html += slideComoFunciona('novo', 'veiculo');
 
   const cTipo = chipVals('c_tipo')[0]||'pf';
-  if(cTipo==='pf'){
+  if(semRendaUtz){
+    html += slideCustas(subst ? veicInfoSubst(cond) : veicInfoQuitada(cond), 'Como funciona', subst ? 'Substituição da garantia da sua cota:' : 'Faturamento da cota já quitada:');
+  } else if(cTipo==='pf'){
     const cNome = document.getElementById('c_nome').value.trim() || nomeCapa;
     const ec = document.getElementById('c_ec').value;
-    const cardsC = docsPessoaisVeic(ec, {dps:true, bancarios:reemb}).map(dadosTransf).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
     const temCj = (ec==='casado'||ec==='solteiro_ue');
+    const cjRenda = temCj && document.getElementById('cj_renda_on').checked;
+    const cardsC = docsPessoaisVeic(ec, {dps:!semDPS, bancarios:consRecebe, cjRenda}).map(dadosTransf).map(d=>({t:d[0], d:d[1], pessoa:cNome}));
     const cjNome = temCj ? (document.getElementById('cj_nome').value.trim()||'[Cônjuge]') : '';
     if(temCj){
-      if(ec==='casado') cardsC.push({t:T.casamento[0], d:T.casamento[1], pessoa:cjNome});
       cardsC.push({t:T.cnh[0], d:T.cnh[1], pessoa:cjNome});
       const cjD = dadosTransf(T.dados);
       cardsC.push({t:cjD[0], d:cjD[1], pessoa:cjNome});
@@ -2698,9 +2877,13 @@ function gerarVeiculo(){
       cardsE.push({t:'Termo de indicação de sócio', d:'Indicação do sócio que assinará a DPS do seguro prestamista.', pessoa:pjNome});
       cardsE.push({t:'Declaração de saúde (DPS)', d:'Em nome do sócio indicado'+(document.getElementById('pj_socio_dps').value?' ('+escHTMLPainel(document.getElementById('pj_socio_dps').value)+')':'')+'. Será emitida pela Redecon e encaminhada para assinatura.', pessoa:pjNome});
     }
-    cardsE.push({t:'Certidão simplificada da Junta Comercial', d:'Atualizada — validade de 30 dias.', pessoa:pjNome});
-    cardsE.push({t:'Contrato Social ou Consolidação', d:'Com as alterações posteriores, se houver. Via eletrônica ou desmaterializada.', pessoa:pjNome});
-    if(reemb) cardsE.push({t:T.bancarios[0], d:'Foto do cartão, print da conta ou talão de cheque constando: nome da empresa, banco, agência e nº da conta. A conta deve estar em nome da empresa consorciada — o reembolso é pago a ela.', pessoa:pjNome});
+    if(document.getElementById('pj_regime').value==='simei'){
+      cardsE.push({t:'Cartão CNPJ', d:'Comprovante de inscrição e situação cadastral atualizado. Como a empresa é MEI, substitui o contrato social e a certidão da Junta Comercial.', pessoa:pjNome});   /* Guia do Contemplado — Veículos, p. 6 */
+    } else {
+      cardsE.push({t:'Contrato social ou consolidação', d:'Inclua o último documento arquivado na Junta Comercial, quando diferente do contrato social. Via eletrônica ou desmaterializada.', pessoa:pjNome});
+      cardsE.push({t:'Certidão simplificada da Junta Comercial', d:'Emitida nos últimos 30 dias.', pessoa:pjNome});
+    }
+    if(consRecebe) cardsE.push({t:T.bancarios[0], d:'Foto do cartão, print do aplicativo do banco, cabeçalho do extrato ou folha de cheque, com nome da empresa, banco, agência e número da conta. A conta deve estar em nome da empresa consorciada — o '+(reemb?'reembolso':'valor')+' é pago a ela.', pessoa:pjNome});
     cardsE.push(transf ? {t:'Dados da empresa (termo de transferência)', d:'Informar CNPJ, faturamento médio mensal, telefone e e-mail da empresa (diferente do e-mail pessoal dos sócios).', pessoa:pjNome}
                        : {t:'Dados da empresa', d:'Informar telefone e e-mail da PJ.', pessoa:pjNome});
     html += slideCards('Documentos da empresa', pjNome + ' — empresa com no mínimo 1 ano de abertura', cardsE);
@@ -2716,8 +2899,8 @@ function gerarVeiculo(){
     }
   }
 
-  html += slideCustas(transf ? veicCustasTransf() : veicCustas(bem, cond));
-  html += slideResumoFin('veiculo', transf, temDevedorSolidario());   /* transferência: crédito já usado, só a renda */
+  html += slideCustas(transf ? veicCustasTransf() : quit ? veicCustasQuitacao() : quitada ? veicCustasQuitada(cond) : veicCustas(bem, BEM_SEM_COND.includes(bem) ? 'novo' : cond));
+  if(!semRendaUtz) html += slideResumoFin('veiculo', transf, temDevedorSolidario());   /* transferência: crédito já usado, só a renda */
   html += slideFinal();
   html += '</div>';
 
@@ -2726,11 +2909,13 @@ function gerarVeiculo(){
 
   /* ---------- BLOCO VEÍCULO E VENDEDOR (na transferência: atual titular e veículo) ---------- */
   html += '<div class="bl" id="bl_vend">';
+  const semCondB = BEM_SEM_COND.includes(bem);
+  const capaVend = quit ? 'Veículo financiado' : subst ? 'Novo veículo de garantia' : bem==='aeronave' ? 'Aeronave e imóvel de garantia' : bem==='solar' ? 'Instalação e veículo de garantia' : 'Veículo e vendedor';
   html += transf ? slideCapa('Transferência de cota contemplada', titulo, 'Atual titular e veículo', 'Atual titular', creditoLinha)
-                 : slideCapa('Orientação para uso de crédito', titulo, 'Veículo e vendedor', cond==='novo'?'Fornecedor':'', '');
+                 : slideCapa('Orientação para uso de crédito', titulo, capaVend, (cond==='novo' && !quit && !subst && !semCondB)?'Fornecedor':'', '');
   if(transf) html += slideComoFunciona('atual', 'veiculo');
   const vId = document.getElementById('v_id').value.trim();
-  let docs = (transf ? VEIC_DOCS_TRANSF : reemb ? veicDocsReembolso(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
+  let docs = (transf ? VEIC_DOCS_TRANSF : reemb ? veicDocsReembolso(cond) : quit ? veicDocsQuitacao(modoQ) : subst ? veicDocsSubst(cond) : quitada ? veicDocsQuitada(cond) : VEIC_DOCS[veicKey(bem, cond)]).map(d=>({t:d[0], d:d[1]}));
   /* transferência: o cadastro do atual titular permanece; o que mudou vai na aba Perguntas; a vistoria é recebida pela Redecon (Fhellype, 04/12/2026) */
   if(!transf && document.getElementById('v_vendpj').checked){
     docs.forEach(c=>{ if(c.t==='Dados do vendedor') c.d += '\nComo o vendedor é Pessoa Jurídica, informar também o nome completo e o CPF do sócio administrador.'; });
@@ -2749,14 +2934,21 @@ function gerarVeiculo(){
   if(document.getElementById('v_temproc').checked){
     const pN=(document.getElementById('v_procnome').value||'').trim()||'Procurador';
     docs = docs.filter(c=>c.t!=='Procuração');
-    docs.push({t:'Procuração', d:'Cópia desmaterializada (autenticada digitalmente). Os poderes da procuração serão analisados pela administradora.', pessoa:pN});
+    docs.push({t:'Procuração', d:'Com poderes para receber valores, assinada com certificado ICP-Brasil, pelo e-Notariado ou a punho com firma reconhecida por autenticidade. Enviar desmaterializada (autenticada digitalmente). Os poderes serão analisados pela administradora.', pessoa:pN});
     docs.push({t:'CNH digital', d:T.cnh[1], pessoa:pN});
     docs.push({t:'Dados do procurador', d:(reemb||transf) ? 'Informar telefone (com WhatsApp) e e-mail.' : 'Informar telefone (com WhatsApp) e e-mail. O pagamento será realizado ao proprietário do veículo.', pessoa:pN});
   }
-  html += slideCards(transf ? 'Atual titular e documentos do veículo' : reemb ? 'Documentos do veículo — reembolso' : 'Documentos do veículo e vendedor', vId, docs);
-  html += transf ? slideCustas(veicInfoTransf(), 'Informações do processo', 'Como funciona a parte do veículo:')
-        : reemb ? slideCustas(veicPagamentoReembolso(cond), 'Informações do processo', 'O reembolso ao consorciado somente será realizado mediante:')
-                : slideCustas(veicPagamento(bem, cond), 'Informações do processo', 'O pagamento ao vendedor somente será realizado mediante:');
+  const tituloDocs = transf ? 'Atual titular e documentos do veículo' : reemb ? 'Documentos do veículo — reembolso'
+    : quit ? 'Veículo financiado' + (modoQ==='direto' ? ' e garantia alternativa' : '') : subst ? 'Documentos do novo veículo' : quitada ? 'Documentos do veículo' + (cond==='novo' ? ' e fornecedor' : ' e vendedor')
+    : bem==='aeronave' ? 'Documentos para a análise de viabilidade' : bem==='solar' ? 'Documentos da instalação e do veículo de garantia' : 'Documentos do veículo e vendedor';
+  html += slideCards(tituloDocs, vId, docs);
+  /* condições de aceitação do bem (Guia do Contemplado — Veículos); na quitação, valem para o veículo financiado */
+  if(!quitada && !transf){ const condB = veicCondicoes(bem); if(condB.length) html += slideCustas(condB, 'Condições de aceitação', 'Para o bem ser aceito pela administradora:'); }
+  if(transf) html += slideCustas([['Substituição de garantia','Se a operação envolver substituição de garantia, envie também o CRLV atualizado do veículo a liberar.']].concat(veicInfoTransf()), 'Informações do processo', 'Como funciona a parte do veículo:');   /* Checklist do Cessionário, HS 19/10/2026 */
+  else if(reemb) html += slideCustas(veicPagamentoReembolso(cond), 'Informações do processo', 'O reembolso ao consorciado somente será realizado mediante:');
+  else if(quit) html += slideCustas(veicInfoQuitacao(modoQ), 'Informações do processo', 'Como funciona a quitação:');
+  else if(subst || quitada){}   /* o "Como funciona" já está no PDF do consorciado */
+  else html += slideCustas(veicPagamento(bem, cond), 'Informações do processo', 'O pagamento '+(bem==='solar'?'ao fornecedor':'ao vendedor')+' somente será realizado mediante:');
   html += slideFinal();
   html += '</div>';
 
@@ -2765,8 +2957,8 @@ function gerarVeiculo(){
   bar += `<button class="btn btn-light" onclick="selTodas(true)">\u2713 Incluir todas</button><button class="btn btn-light" onclick="selTodas(false)">\u2715 Excluir todas</button>`;
   bar += barraPDFs(nomeCapa, transf ? ['PDF do atual titular e veículo','Atual titular e veiculo'] : ['PDF do veículo e vendedor','Veiculo e vendedor']);
   bar += `<button class="btn btn-light" onclick="criarProcessoNoAcompanhamento('veiculo', this)">🗂️ Criar processo no acompanhamento</button>`;
-  if(!transf) bar += `<button class="btn btn-light" onclick="abrirDadosComp()">📋 Dados complementares (HS)</button>`;
-  else bar += `<button class="btn btn-light" onclick="abrirGdi()">🧾 Dados para o GDI</button>`;
+  if(dcompDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDadosComp()">📋 Dados complementares (HS)</button>`;
+  if(transf) bar += `<button class="btn btn-light" onclick="abrirGdi()">🧾 Dados para o GDI</button>`;
   if(dpsDisponivel()) bar += `<button class="btn btn-light" onclick="abrirDPS()">🛡️ Gerar DPS</button>`;
   bar += '</div>';
   html = bar + html;
@@ -3183,7 +3375,7 @@ utilizacao: aquisicao | construcao | ampliacao | reforma | quit_propria | quit_t
 nome:
 estado_civil: solteiro | solteiro_ue | casado | divorciado | viuvo
 regime: parcial | universal | separacao | outro
-rendas: clt, publico, aposentado, empresario, autonomo, rural, locador, corretor (uma ou mais)
+rendas: clt, publico, aposentado, empresario, autonomo, rural, locador, corretor, exterior (uma ou mais)
 regime_empresa: simples | simei | outro
 conjuge: (nome)
 conjuge_compoe_renda: sim | nao
@@ -3250,7 +3442,7 @@ function aplicarAnalise(){
   }
   setChips('modo',['imovel']); setChips('emissao',['completo']);
   /* consorciado */
-  const RENDA_OK=['clt','publico','aposentado','empresario','autonomo','rural','locador','corretor'];
+  const RENDA_OK=['clt','publico','aposentado','empresario','autonomo','rural','locador','corretor','exterior'];
   const ECOKC=['solteiro','solteiro_ue','casado','divorciado','viuvo'];
   if(Object.keys(cons).length){
     if(cons.nome) g('c_nome').value=cons.nome;
@@ -3450,6 +3642,7 @@ function limparFormSilencioso(){
   document.querySelector('#emissao .chip[data-v=completo]').classList.add('on');
   document.querySelector('#v_cond .chip[data-v=usado]').classList.add('on');
   document.querySelector('#v_utz .chip[data-v=aquisicao]').classList.add('on');
+  document.querySelectorAll('#v_quit .chip').forEach(c=>c.classList.toggle('on', c.dataset.v==='reembolso'));
   ['pj_socios','devs','vends','anus','slides'].forEach(id=>document.getElementById(id).innerHTML='');
   document.getElementById('pre_texto').value='';
   document.getElementById('f_isencao').value='';
@@ -3584,7 +3777,7 @@ function procRender(){
   const item = n=>{
     const o=all[n], veic = o.modo==='veiculo';
     const tipo = o.emissao==='avulso' ? 'Checklist avulso'
-      : veic ? ((o.v&&o.v.utz)==='reembolso' ? 'Reembolso de aquisição' : (o.v&&o.v.utz)==='transf_bem' ? 'Transferência com bem entregue' : 'Aquisição')
+      : veic ? (V_UTZ_LABEL[(o.v&&o.v.utz)||'aquisicao'] || 'Aquisição')
       : ((o.p&&o.p.utz&&o.p.utz.length) ? o.p.utz.map(u=>UTZ_LABEL[u]||u).join(' + ') : '');
     const info=[tipo, o._salvoEm?('salvo em '+o._salvoEm):''].filter(Boolean).join(' · ');
     const atual = n===PROC_ATUAL ? ' <span style="color:var(--coral);font-weight:700">(aberto)</span>' : '';
@@ -3658,9 +3851,11 @@ function gerarPerguntas(){
     extra = `*Sobre a transferência*
 • A cota vai ficar no seu nome (pessoa física) ou no de uma empresa (CNPJ)?
 • Você tem parentesco com o atual titular (cônjuge, pai ou filho) ou a empresa é dos mesmos sócios? _Nesses casos pode haver isenção da taxa de transferência._`;
-  } else if((chipVals('v_cond')[0]||'usado')==='usado'){
-    extra = `*Sobre o veículo*
-Qual o ano de fabricação?`;
+  } else if(modo==='veiculo' && (chipVals('v_cond')[0]||'usado')==='usado' && !BEM_SEM_COND.includes(document.getElementById('v_bem').value)){
+    /* a idade conta pelo ano-modelo (Guia do Contemplado — Veículos, p. 7) */
+    extra = document.getElementById('v_bem').value==='nautico' ? `*Sobre a embarcação*
+Qual o ano-modelo e quantos pés ela mede?` : `*Sobre o veículo*
+Qual o ano-modelo?`;
   }
   if(vTransfP && !temDevSolidario){
     /* transferência de veículo, novo titular: versão curta (Fhellype, 05/12/2026). Uma pergunta por linha, na ordem que define o checklist */
@@ -4073,7 +4268,7 @@ function rendaFinbox(renda, devedores, comCj){
   const titulo = devedores ? 'Renda mínima a comprovar — devedor solidário' : 'Renda mínima a comprovar';
   const texto = devedores
     ? 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Como o processo tem devedor solidário, a renda é comprovada '+(comCj?'pelo devedor solidário e cônjuge':'pelo devedor solidário')+': <b>'+escHTMLPainel(devedores)+'</b>. Se houver outros consórcios já contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.'
-    : 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Pode ser composta com a renda do cônjuge. Se o cliente já tiver outros consórcios contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.';
+    : 'Exigência do Banco Central: renda líquida mínima de 3 vezes o valor da parcela mensal. Pode ser composta com a renda do cônjuge'+((chipVals('modo')[0]||'imovel')==='veiculo' ? ', ou comprovada só pelo cônjuge, quando o casamento ou a união é comprovado por documento público' : '')+'. Se o cliente já tiver outros consórcios contemplados e utilizados (imóvel, veículo, construção etc.) com parcelas em andamento, some elas também.';
   return '<div class="finbox"><h4>'+titulo+'</h4><div class="valor">R$ <span contenteditable="true">'+escHTMLPainel(MoedaBR.normalizar(renda))+'</span><span class="nota-extra" contenteditable="true">+ parcelas de outros consórcios já contemplados e utilizados</span></div><p contenteditable="true">'+texto+'</p></div>';
 }
 function atualizarHintRenda(){
@@ -4143,7 +4338,7 @@ function criarProcessoNoAcompanhamento(modo, btnEl){
   } else {
     tipo = 'Veículo';
     const vu = chipVals('v_utz')[0];
-    subtipo = vu==='reembolso' ? 'Reembolso' : vu==='transf_bem' ? 'Transferência com bem entregue' : 'Compra';
+    subtipo = {reembolso:'Reembolso', transf_bem:'Transferência com bem entregue', quitacao:'Quitação de financiamento', subst:'Substituição de garantia', quitada:'Cota já quitada'}[vu] || 'Compra';
   }
 
   if(subtipo==='Transferência com bem entregue' && (!novoTitularNome() || /\bA DEFINIR\b/i.test(nome))){
@@ -4689,7 +4884,7 @@ function coletarForm(){
     i:{tipo:chipVals('i_tipo')[0]||'urbano', id:g('i_id').value, cond:g('i_cond').value, condnome:g('i_condnome').value, aptobox:g('i_aptobox').checked, garagem:g('i_garagem').checked,
        menos1:g('i_menos1').checked, aberta1:g('i_aberta1').checked, origem:g('i_origem').value, obs:g('i_obs').value,
        termoDesc:g('i_termo_desc').value, termoMat:g('i_termo_mat').value, termoLv:g('i_termo_lv').value, termoFls:g('i_termo_fls').value, termoRi:g('i_termo_ri').value},
-    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value, atNome:g('v_at_nome').value, atDoc:g('v_at_doc').value, fab:g('v_fab').value, mod:g('v_mod').value, chassi:g('v_chassi').value, ano:g('v_ano').value, placa:g('v_placa').value, bemref:g('f_bemref').value, atCjNome:g('v_at_cj_nome').value, atCjDoc:g('v_at_cj_doc').value, atCjEmail:g('v_at_cj_email').value, isencao:g('f_isencao').value},
+    v:{bem:g('v_bem').value, cond:chipVals('v_cond')[0]||'usado', utz:chipVals('v_utz')[0]||'aquisicao', quit:chipVals('v_quit')[0]||'reembolso', vendpj:g('v_vendpj').checked, temproc:g('v_temproc').checked, procnome:g('v_procnome').value, id:g('v_id').value, atNome:g('v_at_nome').value, atDoc:g('v_at_doc').value, fab:g('v_fab').value, mod:g('v_mod').value, chassi:g('v_chassi').value, ano:g('v_ano').value, placa:g('v_placa').value, bemref:g('f_bemref').value, atCjNome:g('v_at_cj_nome').value, atCjDoc:g('v_at_cj_doc').value, atCjEmail:g('v_at_cj_email').value, isencao:g('f_isencao').value},
     fin:{parcela:g('f_parcela').value, seguro:g('f_seguro').value, renda:g('f_renda').value, fundo:g('f_fundo').value, valbem:g('f_valbem').value},
     neg: NEG,
     conf: CONF,
@@ -4711,7 +4906,7 @@ function aplicarForm(o){
     g('a_cjrenda_on').checked=!!a.cjRendaOn; setChips('a_cjrendas',a.cjRendas||[]); sv('a_cjemp_regime',a.cjEmp);
     g('a_pre77').checked=!!a.pre77; setChips('a_tipo',[a.tipo||'pf']); sv('a_pj_regime',a.pjRegime); sv('a_pj_seguro',a.pjSeguro);
     g('a_pj_sociodps').value=a.pjSocioDps||''; g('a_pj_socios').value=a.pjSocios||''; g('a_bancarios').checked=!!a.bancarios; g('a_semrenda').checked=!!a.semRenda; } setChips('c_tipo',[o.c.tipo]); setChips('c_rendas',o.c.rendas);
-  setChips('cj_rendas',o.cj.rendas); setChips('i_tipo',[o.i.tipo]); setChips('v_cond',[o.v.cond]); setChips('v_utz',[(o.v&&o.v.utz)||'aquisicao']);
+  setChips('cj_rendas',o.cj.rendas); setChips('i_tipo',[o.i.tipo]); setChips('v_cond',[o.v.cond]); setChips('v_utz',[(o.v&&o.v.utz)||'aquisicao']); setChips('v_quit',[(o.v&&o.v.quit)||'reembolso']);
   { const vv = o.v || {}; [['v_at_nome','atNome'],['v_at_doc','atDoc'],['v_fab','fab'],['v_mod','mod'],['v_chassi','chassi'],['v_ano','ano'],['v_placa','placa'],['f_bemref','bemref'],['v_at_cj_nome','atCjNome'],['v_at_cj_doc','atCjDoc'],['v_at_cj_email','atCjEmail'],['f_isencao','isencao']].forEach(([id,k])=>{ const el=document.getElementById(id); if(el) el.value = vv[k] || ''; }); }
   g('p_nome').value=o.p.nome; g('p_grupo').value=o.p.grupo||''; g('p_cota').value=o.p.cota||''; g('p_data').value=o.p.data; g('p_valor').value=MoedaBR.normalizar(o.p.valor);
   g('c_nome').value=o.c.nome; g('c_ec').value=o.c.ec; g('c_regime').value=o.c.regime; g('c_pre77').checked=o.c.pre77; g('c_emp_regime').value=o.c.empRegime;
@@ -4906,7 +5101,7 @@ function limparTudo(){
   document.querySelectorAll('#form .chip.on, #tipoBar .chip.on').forEach(c=>c.classList.remove('on'));
   document.querySelector('#c_tipo .chip[data-v=pf]').classList.add('on');
   document.querySelector('#i_tipo .chip[data-v=urbano]').classList.add('on');
-  ['#modo .chip[data-v=imovel]','#emissao .chip[data-v=completo]','#v_cond .chip[data-v=usado]','#v_utz .chip[data-v=aquisicao]'].forEach(q=>document.querySelector(q).classList.add('on'));
+  ['#modo .chip[data-v=imovel]','#emissao .chip[data-v=completo]','#v_cond .chip[data-v=usado]','#v_utz .chip[data-v=aquisicao]','#v_quit .chip[data-v=reembolso]'].forEach(q=>document.querySelector(q).classList.add('on'));
   document.getElementById('pj_socios').innerHTML='';
   document.getElementById('devs').innerHTML='';
   document.getElementById('vends').innerHTML='';

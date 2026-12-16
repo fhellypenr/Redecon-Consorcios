@@ -726,7 +726,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 <script>
 const SUBTIPOS={
   'Imóvel':['Aquisição','Construção','Reforma','Ampliação','Reembolso','Quitação de financiamento','Quitação de financiamento + compra','Substituição de garantia','Transferência com bem entregue'],
-  'Veículo':['Compra','Reembolso','Substituição de garantia','Transferência com bem entregue']
+  'Veículo':['Compra','Reembolso','Quitação de financiamento','Substituição de garantia','Transferência com bem entregue','Cota já quitada']
 };
 /* Fim do processo de imóvel (08/12/2026): textos a partir das mensagens reais enviadas pelo Fhellype (averbação e pagamento) e da etapa 14/15 do FATURAMENTO_REDECON.
    A HS ainda confere depois da averbação: nunca dizer que o pagamento/transferência já foi feito. Previsão de crédito: 15h às 17h, como nos últimos envios. */
@@ -834,6 +834,30 @@ const ETAPAS_REEMBOLSO_VEICULO = ETAPAS_VEICULO.map(e=>{
   if(e.nome==='Pgto crédito') n.msg = '[Saudação], [Nome]! Tudo certo?\nO reembolso de R$ [valor], referente à compra do [veículo], está programado para [data], com previsão de crédito na sua conta entre 15h e 17h.\nPor favor, nos confirme assim que o valor for creditado ou caso note qualquer divergência.\nA Redecon segue à disposição para o que precisar. 🙌🏻';
   return n;
 });
+
+/* Quitação de financiamento (veículo) — Checklist Quitação (HS, 10/11/2026) e Guia do Contemplado — Veículos:
+   reembolso (o cliente quita e recebe) ou pagamento direto à financeira, com garantia alternativa. O veículo já é do cliente. */
+const MSG_VEIC_ASSINATURA_QUITACAO='Olá, [Nome]! Tudo bem?\n\nPara concluirmos o processo, precisamos de algumas providências:\n\n*1. ASSINATURA DIGITAL*\nVocê receberá pelo WhatsApp (D4Sign) os links do Contrato de Alienação e do Termo de Opção. Na hora, o sistema pede o documento original com foto e uma selfie segurando o documento. Faça em local bem iluminado, sem reflexo e com tudo legível.\n\n*2. TAXAS*\nO boleto do gravame e da vistoria, no valor de R$ [valor], foi enviado por e-mail. Segue o código PIX para facilitar.\n⚠️ O pagamento é obrigatório para o processo continuar.\n\n*3. QUITAÇÃO*\n[Reembolso: depois de quitar o financiamento, envie o extrato zerado da dívida e o comprovante do pagamento à financeira.]\n[Pagamento direto: a HS paga a financeira depois da alienação da garantia alternativa.]\n\nQuando terminar as assinaturas, nos avise.';
+const ETAPAS_QUITACAO_VEICULO = ETAPAS_VEICULO.map(e=>{
+  const n = Object.assign({}, e);
+  if(e.nome==='Envio link vistoria digital') n.msg = 'Olá, [Nome]!\n\nAgora precisamos da vistoria digital do veículo. 📋\n\nA HS enviou o link para o celular informado no formulário, por SMS e WhatsApp. Abra o link e tire as fotos conforme as orientações da tela. Nos avise quando terminar. ✅';
+  if(e.nome==='Vistoria digital realizada') n.msgVariantes = VIST_DIGITAL_VARIANTES.map(v=>({label:v.label, texto:v.texto.replace('Peça ao vendedor para refazer as fotos','Refaça as fotos')}));
+  if(e.nome==='Assinatura + Docs') n.msg = MSG_VEIC_ASSINATURA_QUITACAO;
+  if(e.nome==='Inclusão gravame'){ delete n.msgVariantes; n.msg = 'Olá, [Nome]! O gravame foi incluído no veículo. ✅\n\nAgora a HS confere o processo e programa o pagamento. Te avisamos assim que for feito.'; }
+  if(e.nome==='Pgto crédito') n.msgVariantes = [
+    {label:'Reembolso ao cliente',texto:'[Saudação], [Nome]! Tudo certo?\n\nO reembolso de R$ [valor], referente à quitação do financiamento do [veículo], está programado para [data], com previsão de crédito na sua conta entre 15h e 17h.\n\nPor favor, nos confirme quando o valor cair. 😊'},
+    {label:'Pagamento direto à financeira',texto:'[Saudação], [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à quitação do financiamento do [veículo], foi programado pela HS diretamente à financeira para [data].\n\nTe avisamos assim que a HS confirmar. 😊'},
+  ];
+  if(e.nome==='Pgto crédito') delete n.msg;
+  return n;
+});
+/* Faturamento de cota já quitada (veículo) — Checklist e formulário (HS, 03/11/2026): só documentos do bem e dados complementares */
+const ETAPAS_COTA_QUITADA_VEICULO=[
+  {nome:'Checklist de documentos',tipo:'intervalo',msg:''},
+  {nome:'Processo em análise',tipo:'unico',msg:'Olá, [Nome]!\n\nOs documentos do veículo foram encaminhados para a administradora. ✅\n\nComo a sua cota já está quitada, a HS confere os documentos do bem e programa o pagamento. Você não precisa fazer nada por enquanto; se ela pedir algo, te avisamos na hora.'},
+  {nome:'Conferência da documentação',tipo:'unico',msg:''},
+  {nome:'Pgto crédito',tipo:'unico',msg:'[Saudação], [Nome]! Tudo certo?\n\nO pagamento de R$ [valor], referente à compra do [veículo], está programado para [data], com previsão de crédito na conta do [vendedor / fornecedor] entre 15h e 17h.\n\nPor favor, nos confirme quando o valor cair. 😊'},
+];
 
 let processos=[],pSel=null,modalComEtapaIdx=null,modalComIdx=null,editandoComentario=false,_anoFiltro='todos',_listaFiltroAtual='todos',_etapasAbertas=new Set();
 
@@ -1364,6 +1388,8 @@ function _templateBase(tipo, subtipo){
     return ETAPAS_IMOVEL;
   }
   if(subtipo==='Reembolso') return ETAPAS_REEMBOLSO_VEICULO;
+  if(subtipo==='Quitação de financiamento') return ETAPAS_QUITACAO_VEICULO;
+  if(subtipo==='Cota já quitada') return ETAPAS_COTA_QUITADA_VEICULO;
   if(subtipo==='Transferência com bem entregue') return ETAPAS_TRANSF_BEM_VEICULO;
   return subtipo==='Substituição de garantia' ? ETAPAS_SUBST_GARANTIA_VEICULO : ETAPAS_VEICULO;
 }
